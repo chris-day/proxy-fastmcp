@@ -24,6 +24,8 @@ def test_mdr_identifier_round_trip_and_validation() -> None:
     assert encode_mdr_id({**row, "source_revision": "mdr-2027"}) != identifier
     with pytest.raises(ValueError, match="Invalid MDR"):
         decode_mdr_id("mdr:v1:not+base64")
+    with pytest.raises(ValueError, match="exact id returned by search"):
+        decode_mdr_id("mdr:v1:ig")  # Valid Base64URL, invalid UTF-8 JSON.
 
 
 def test_plain_text_query_is_safe_for_fts5() -> None:

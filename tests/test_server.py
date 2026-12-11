@@ -139,6 +139,28 @@ def test_capability_catalogue_matches_advertised_tools(monkeypatch: pytest.Monke
     assert advertised == listed
 
 
+def test_invalid_mdr_fetch_returns_actionable_tool_error_without_traceback(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(proxy_server, "create_proxy", lambda *args, **kwargs: FastMCP("empty upstream"))
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+    )
+    proxy = proxy_server.build_mcp(config)
+
+    async def exercise():
+        async with Client(proxy) as client:
+            return [await client.call_tool(name, {"id": "mdr:v1:ig"}, raise_on_error=False)
+                    for name in ("fetch", "get_provenance")]
+
+    outcomes = asyncio.run(exercise())
+    assert all(result.is_error for result in outcomes)
+    assert all("use the exact id returned by search" in str(result.content) for result in outcomes)
+    assert not any(record.exc_info for record in caplog.records if "Error calling tool" in record.message)
+
+
 def test_startup_progress_reports_heartbeat_and_stops(capsys: pytest.CaptureFixture[str]) -> None:
     with proxy_server.StartupProgress(heartbeat_seconds=0.01) as progress:
         progress.report("Checking upstreams")

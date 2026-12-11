@@ -63,12 +63,12 @@ def encode_mdr_id(row: dict[str, Any]) -> str:
 def decode_mdr_id(identifier: str) -> dict[str, Any]:
     match = _ID_PATTERN.fullmatch(identifier)
     if not match or len(match[1]) > 4096:
-        raise ValueError("Invalid MDR evidence identifier")
+        raise ValueError("Invalid MDR evidence identifier; use the exact id returned by search")
     try:
         encoded = match[1]
         payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
     except (ValueError, UnicodeDecodeError, binascii.Error) as exc:
-        raise ValueError("Invalid MDR evidence identifier") from exc
+        raise ValueError("Invalid MDR evidence identifier; use the exact id returned by search") from exc
     if (
         not isinstance(payload, dict)
         or set(payload) != {"revision", "rel_path", "section_id"}
@@ -80,7 +80,7 @@ def decode_mdr_id(identifier: str) -> dict[str, Any]:
         or not isinstance(payload["section_id"], int)
         or payload["section_id"] <= 0
     ):
-        raise ValueError("Invalid MDR evidence identifier")
+        raise ValueError("Invalid MDR evidence identifier; use the exact id returned by search")
     return payload
 
 

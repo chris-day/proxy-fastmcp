@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 
 from fastmcp import Client, FastMCP
+from fastmcp.exceptions import ToolError
 from fastmcp.server import create_proxy
 import uvicorn
 
@@ -74,7 +75,10 @@ def build_mcp(config: Config) -> FastMCP:
     @mcp.tool(annotations=read_only, output_schema=FETCH_SCHEMA)
     async def fetch(id: str) -> dict:
         """Fetch legacy Ecore evidence or a source-qualified MDR section."""
-        return await federation.fetch(id)
+        try:
+            return await federation.fetch(id)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from None
 
     @mcp.tool(annotations=read_only)
     async def describe_type(type_id: str) -> dict:
@@ -172,7 +176,10 @@ def build_mcp(config: Config) -> FastMCP:
     @mcp.tool(annotations=read_only)
     async def get_provenance(id: str) -> dict:
         """Return source provenance for an evidence identifier."""
-        record = await federation.fetch(id)
+        try:
+            record = await federation.fetch(id)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from None
         return {"id": record["id"], "found": record.get("found", True),
                 "metadata": record.get("metadata", {}), "url": record.get("url")}
 

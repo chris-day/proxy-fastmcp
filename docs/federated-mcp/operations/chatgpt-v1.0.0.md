@@ -18,7 +18,8 @@ After an authorised deployment:
    its existing configuration and with owner approval.
 4. In a new ChatGPT session, inspect the visible tool names and call
    `describe_type` with `BusinessTransaction`, `search` with `payment`, and
-   `fetch` with an ID returned by that search.
+   `fetch` with the complete `id` value returned by that search. MDR IDs begin
+   with `mdr:v1:`; a shortened ID or citation URL is not a fetch ID.
 5. Record connector-visible names, results, errors and timing. If it still
    lists only the old names, investigate connector-side caching or publication
    separately from the proxy's MCP behavior.
