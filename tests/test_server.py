@@ -1,0 +1,137 @@
+import asyncio
+from pathlib import Path
+import socket
+import sys
+import time
+
+from fastmcp import Client, FastMCP
+import pytest
+import uvicorn
+
+from proxy_fastmcp.config import Config
+from proxy_fastmcp import server as proxy_server
+
+
+async def serve_fixture(mcp: FastMCP) -> tuple[uvicorn.Server, asyncio.Task, str]:
+    """Serve a fixture with the same HTTP transport as a real upstream."""
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(mcp.http_app(path="/mcp"), log_level="error"))
+    task = asyncio.create_task(server.serve(sockets=[listener]))
+    while not server.started:
+        if task.done():
+            await task
+        await asyncio.sleep(0.01)
+    return server, task, f"http://127.0.0.1:{port}/mcp"
+
+
+def test_namespaced_tools_and_resource(tmp_path: Path) -> None:
+    mdr = FastMCP("MDR fixture")
+    ecore = FastMCP("Ecore fixture")
+
+    @mdr.tool
+    def search_mdr(query: str) -> str:
+        return f"mdr:{query}"
+
+    @ecore.tool
+    def search(query: str) -> str:
+        return f"ecore:{query}"
+
+    @ecore.resource("ecore://schema")
+    def schema() -> str:
+        return "fixture schema"
+
+    async def exercise() -> None:
+        servers = []
+        try:
+            mdr_server, mdr_task, mdr_url = await serve_fixture(mdr)
+            servers.append((mdr_server, mdr_task))
+            ecore_server, ecore_task, ecore_url = await serve_fixture(ecore)
+            servers.append((ecore_server, ecore_task))
+            config = Config(
+                host="0.0.0.0", port=8448, mcp_path="/mcp",
+                certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+                upstreams={"mdr": mdr_url, "ecore": ecore_url},
+            )
+            await proxy_server.check_upstreams(config)
+            proxy = proxy_server.build_mcp(config)
+            async with Client(proxy) as client:
+                names = {tool.name for tool in await client.list_tools()}
+                assert {"mdr_search_mdr", "ecore_search"} <= names
+                assert (await client.call_tool("mdr_search_mdr", {"query": "one"})).data == "mdr:one"
+                assert (await client.call_tool("ecore_search", {"query": "two"})).data == "ecore:two"
+                resources = await client.list_resources()
+                assert "ecore://ecore/schema" in {str(resource.uri) for resource in resources}
+                content = await client.read_resource("ecore://ecore/schema")
+                assert "fixture schema" in str(content)
+        finally:
+            for server, task in servers:
+                server.should_exit = True
+                await task
+
+    asyncio.run(asyncio.wait_for(exercise(), timeout=20))
+
+
+def test_unavailable_upstream_fails_readiness(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    class BrokenClient:
+        def __init__(self, url: str):
+            self.url = url
+
+        async def __aenter__(self):
+            raise OSError("connection refused")
+
+        async def __aexit__(self, *args):
+            return None
+
+    monkeypatch.setattr(proxy_server, "Client", BrokenClient)
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+    )
+    with pytest.raises(RuntimeError, match="upstream is unavailable"):
+        asyncio.run(proxy_server.check_upstreams(config))
+
+
+def test_startup_progress_reports_heartbeat_and_stops(capsys: pytest.CaptureFixture[str]) -> None:
+    with proxy_server.StartupProgress(heartbeat_seconds=0.01) as progress:
+        progress.report("Checking upstreams")
+        time.sleep(0.04)
+    output = capsys.readouterr().err
+    assert "[startup +" in output
+    assert "Checking upstreams" in output
+    assert "Still working: Checking upstreams" in output
+    assert not progress.thread.is_alive()
+
+
+@pytest.mark.parametrize("phase", ["startup", "serving"])
+def test_control_c_exits_without_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path, phase: str
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["proxy-fastmcp", "--config", "config.toml"])
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+    )
+    monkeypatch.setattr(proxy_server, "load_config", lambda _: config)
+
+    async def interrupted_check(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    async def ready_check(*args, **kwargs):
+        return None
+
+    if phase == "startup":
+        monkeypatch.setattr(proxy_server, "check_upstreams", interrupted_check)
+    else:
+        monkeypatch.setattr(proxy_server, "check_upstreams", ready_check)
+        monkeypatch.setattr(proxy_server, "build_mcp", lambda _: type("FakeMCP", (), {"http_app": lambda self, path: object()})())
+        monkeypatch.setattr(proxy_server.uvicorn, "run", lambda *args, **kwargs: (_ for _ in ()).throw(KeyboardInterrupt))
+
+    assert proxy_server.main() == 130
+    output = capsys.readouterr().err
+    assert "Interrupted; MCP proxy stopped." in output
+    assert "Traceback" not in output

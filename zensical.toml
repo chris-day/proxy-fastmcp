@@ -1,0 +1,13 @@
+[project]
+site_name = "proxy-fastmcp Documentation"
+site_description = "HTTPS FastMCP proxy for MDR and Ecore"
+site_url = "https://proxy-fastmcp.perdl.com"
+docs_dir = "docs"
+site_dir = "site"
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Configuration" = "configuration.md" },
+  { "Deployment" = "deployment.md" },
+  { "MCP behavior" = "mcp-behavior.md" },
+]

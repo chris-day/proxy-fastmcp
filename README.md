@@ -1,2 +1,41 @@
 # proxy-fastmcp
-A FastMCP Proxy for the various MCP's within my Github
+
+One HTTPS Streamable HTTP MCP endpoint for the existing MDR and Ecore FastMCP
+servers. The proxy listens on `0.0.0.0:8448` and clients connect to
+`https://starlord.perdl.com:8448/mcp`. It exposes the upstream tools under the
+`mdr_` and `ecore_` prefixes.
+
+## Set up
+
+```sh
+/usr/bin/python3.14 -m venv .venv
+.venv/bin/python -m pip install -c constraints.txt -e '.[test,docs]'
+cp config.example.toml config.toml
+```
+
+Python 3.14.4 is required. Review `config.toml` for the certificate/key paths
+and upstream URLs. Start both upstreams first; the Ecore model can take several
+minutes to load. Then run:
+
+```sh
+scripts/run-server.ksh --config config.toml --check
+scripts/run-server.ksh --config config.toml
+```
+
+The startup check requires both upstreams to list MCP tools with trusted
+HTTPS certificates. It exits with an error if either is unavailable. The
+launcher reports elapsed startup phases to standard error and repeats the
+current phase every 15 seconds during a long check. Press Ctrl-C to stop;
+Uvicorn finishes active shutdown after the listener has started.
+
+## Checks and documentation
+
+```sh
+.venv/bin/pytest
+.venv/bin/zensical build --clean
+.venv/bin/python scripts/smoke.py
+```
+
+See the [documentation](docs/index.md) for configuration, deployment, tool
+names, and citation behavior. The static documentation site is
+`https://proxy-fastmcp.perdl.com`.

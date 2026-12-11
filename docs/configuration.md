@@ -1,0 +1,29 @@
+# Configuration
+
+Copy `config.example.toml` to the ignored `config.toml`. The initial values
+are:
+
+```toml
+[server]
+host = "0.0.0.0"
+port = 8448
+mcp_path = "/mcp"
+
+[server.tls]
+certfile = "/var/abinitio/abinitio-app-hub/config/ssl/nginx-bundle.crt"
+keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
+
+[upstreams]
+mdr = "https://starlord.perdl.com:8446/mcp"
+ecore = "https://starlord.perdl.com:8443/mcp"
+```
+
+`server.host` must be an IP address. `server.port` must be 1–65535 and
+`server.mcp_path` must start with `/` and have no trailing slash. Certificate
+and key paths must exist and be readable by the service account. Relative
+paths are resolved from the configuration file's directory. Keep the private
+key readable only by the service account. Upstream entries must be HTTPS MCP
+URLs without URL credentials, query strings, or fragments.
+
+The bind address `0.0.0.0` accepts connections on every IPv4 interface. The
+public client URL uses the hostname covered by the configured TLS certificate.
