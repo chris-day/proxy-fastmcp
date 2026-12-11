@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proxy-fastmcp.perdl.com/federated-mcp/evidence-envelope.schema.json",
+  "title": "Federated fetch result v1.0.0",
+  "type": "object",
+  "required": ["id", "title", "text", "url"],
+  "properties": {
+    "id": {"type": "string"},
+    "title": {"type": "string"},
+    "text": {"type": "string"},
+    "url": {"type": ["string", "null"], "format": "uri"},
+    "found": {"type": "boolean"},
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "source_id": {"enum": ["ecore", "mdr"]},
+        "source_revision": {"type": "string"},
+        "authority": {"const": "authoritative"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "sources": [
+    {
+      "source_id": "ecore",
+      "name": "ISO 20022 Ecore Repository",
+      "authority_scope": "metamodel_and_repository_instances",
+      "live_revision_observed": "iso20022-DemoBP-BT-2018",
+      "mcp_tool_inventory": ["search", "fetch", "describe_type", "search_elements", "get_neighborhood"]
+    },
+    {
+      "source_id": "mdr",
+      "name": "ISO 20022 Message Definition Reports",
+      "authority_scope": "documentary_evidence",
+      "live_revision_observed": "iso20022-mdr-part1-20261211",
+      "mcp_tool_inventory": ["list_mdrs", "search_mdr", "read_section", "read_mdr", "reindex_mdrs"]
+    }
+  ]
+}

@@ -6,10 +6,12 @@ The server account needs read access to those files and network access to
 the upstream services on ports 8446 and 8443. Ensure the hostname in each
 upstream URL matches its certificate.
 
-Start the two upstream services before the proxy. At startup, the proxy queries
-both over HTTPS and exits if either fails. After startup, an upstream outage
-is reported by FastMCP when a client lists or calls its components; there is
-no automatic restart of an upstream. Run a single proxy process initially.
+Start the two upstream services before the proxy where possible. At startup,
+the proxy queries both over HTTPS and reports their status. The listener can
+start with one or both upstreams unavailable; `health_check` then reports
+degraded or unavailable status. The `--check` command exits with an error if
+either upstream is unavailable. There is no automatic restart of an upstream.
+Run a single proxy process initially.
 
 ```sh
 scripts/run-server.ksh --config config.toml

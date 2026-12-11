@@ -1,0 +1,286 @@
+{
+  "protocol_version": "2026-07-28",
+  "server_info": {
+    "name": "EMF GraphRAG",
+    "title": null,
+    "version": "4.2.6",
+    "description": null,
+    "website_url": null,
+    "icons": null
+  },
+  "server_capabilities": {
+    "experimental": null,
+    "logging": {},
+    "prompts": {
+      "list_changed": true
+    },
+    "resources": {
+      "subscribe": true,
+      "list_changed": true
+    },
+    "tools": {
+      "list_changed": true
+    },
+    "completions": null,
+    "extensions": {
+      "io.modelcontextprotocol/ui": {}
+    },
+    "tasks": null
+  },
+  "tools": [
+    {
+      "name": "search",
+      "title": "Search",
+      "description": "Find citable model evidence by ID, name, or keyword.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "fetch",
+      "title": "Fetch",
+      "description": "Fetch evidence by search ID, graph ID, or unique XMI ID; missing IDs return found=false.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "found": {
+            "type": "boolean"
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "describe_type",
+      "title": "Describe Type",
+      "description": "Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "search_elements",
+      "title": "Search Elements",
+      "description": "Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_neighborhood",
+      "title": "Get Neighborhood",
+      "description": "Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string"
+          },
+          "direction": {
+            "default": "both",
+            "type": "string"
+          },
+          "reference_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "depth": {
+            "default": 1,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "element_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "schema",
+      "uri": "ecore://schema",
+      "mime_type": "text/plain",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ]
+}

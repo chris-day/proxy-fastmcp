@@ -1,5 +1,8 @@
 # FastMCP proxy implementation plan
 
+This is the initial implementation plan. The federated extension and its
+degraded-operation behavior are documented in `docs/federated-mcp/`.
+
 ## Goal and initial topology
 
 Provide one Streamable HTTP MCP endpoint at

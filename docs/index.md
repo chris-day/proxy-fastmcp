@@ -12,3 +12,5 @@ normal certificate verification. The upstream servers continue to own their
 data and citation pages.
 
 Use [Getting started](getting-started.md) to install and run the service.
+The [Federated MCP guide](federated-mcp/README.md) covers legacy tool
+compatibility, source-aware search and fetch, health, provenance and limits.

@@ -1,0 +1,182 @@
+{
+  "version": "1.0.0",
+  "baseline_protocol": "2026-07-28",
+  "tools": [
+    {
+      "public_tool": "search",
+      "source_id": "federated",
+      "upstream_tools": [
+        "ecore.search",
+        "mdr.search_mdr"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "fetch",
+      "source_id": "federated",
+      "upstream_tools": [
+        "ecore.fetch",
+        "mdr.read_section"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "describe_type",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.describe_type"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "search_elements",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.search_elements"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_neighborhood",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.get_neighborhood"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "federated_search",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "list_sources",
+      "source_id": "proxy",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "list_capabilities",
+      "source_id": "proxy",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "health_check",
+      "source_id": "proxy",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_provenance",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "resolve_identifier",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_trace_path",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_coverage",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_related_evidence",
+      "source_id": "federated",
+      "upstream_tools": [],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "mdr_list_mdrs",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.list_mdrs"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_search_mdr",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.search_mdr"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_read_section",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.read_section"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_read_mdr",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.read_mdr"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_reindex_mdrs",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.reindex_mdrs"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "ecore_search",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.search"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "ecore_fetch",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.fetch"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "ecore_describe_type",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.describe_type"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "ecore_search_elements",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.search_elements"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "ecore_get_neighborhood",
+      "source_id": "ecore",
+      "upstream_tools": [
+        "ecore.get_neighborhood"
+      ],
+      "availability": "dynamic"
+    }
+  ]
+}

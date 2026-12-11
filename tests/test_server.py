@@ -93,6 +93,50 @@ def test_unavailable_upstream_fails_readiness(monkeypatch: pytest.MonkeyPatch, t
     )
     with pytest.raises(RuntimeError, match="upstream is unavailable"):
         asyncio.run(proxy_server.check_upstreams(config))
+    assert asyncio.run(proxy_server.check_upstreams(config, strict=False)) == {
+        "mdr": "unavailable", "ecore": "unavailable"}
+
+
+def test_legacy_tool_schemas_match_ecore_snapshot(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import json
+
+    monkeypatch.setattr(proxy_server, "create_proxy", lambda *args, **kwargs: FastMCP("empty upstream"))
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+    )
+    proxy = proxy_server.build_mcp(config)
+    async def collect():
+        async with Client(proxy) as client:
+            return {tool.name: tool.model_dump(mode="json", exclude_none=True) for tool in await client.list_tools()}
+
+    actual = asyncio.run(collect())
+    expected = {tool["name"]: tool for tool in json.loads(
+        (Path(__file__).parent / "fixtures/inventory/ecore.json").read_text())["tools"]}
+    for name, upstream in expected.items():
+        assert name in actual
+        for field in ("input_schema", "output_schema", "annotations"):
+            assert actual[name][field] == upstream[field], (name, field)
+
+
+def test_capability_catalogue_matches_advertised_tools(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(proxy_server, "create_proxy", lambda *args, **kwargs: FastMCP("empty upstream"))
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+    )
+    proxy = proxy_server.build_mcp(config)
+
+    async def exercise():
+        async with Client(proxy) as client:
+            advertised = {tool.name for tool in await client.list_tools()}
+            catalogue = (await client.call_tool("list_capabilities", {})).structured_content
+            return advertised, {row["public_tool"] for row in catalogue["capabilities"]}
+
+    advertised, listed = asyncio.run(exercise())
+    assert advertised == listed
 
 
 def test_startup_progress_reports_heartbeat_and_stops(capsys: pytest.CaptureFixture[str]) -> None:

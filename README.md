@@ -2,8 +2,9 @@
 
 One HTTPS Streamable HTTP MCP endpoint for the existing MDR and Ecore FastMCP
 servers. The proxy listens on `0.0.0.0:8448` and clients connect to
-`https://starlord.perdl.com:8448/mcp`. It exposes the upstream tools under the
-`mdr_` and `ecore_` prefixes.
+`https://starlord.perdl.com:8448/mcp` after deployment. It preserves the
+original five Ecore tool names, exposes source-qualified `mdr_` and `ecore_`
+tools, and adds evidence-preserving federated search and fetch.
 
 ## Set up
 
@@ -22,8 +23,9 @@ scripts/run-server.ksh --config config.toml --check
 scripts/run-server.ksh --config config.toml
 ```
 
-The startup check requires both upstreams to list MCP tools with trusted
-HTTPS certificates. It exits with an error if either is unavailable. The
+The `--check` command requires both upstreams to list MCP tools with trusted
+HTTPS certificates. Normal startup continues in degraded mode if one is
+unavailable, and `health_check` reports its status. The
 launcher reports elapsed startup phases to standard error and repeats the
 current phase every 15 seconds during a long check. Press Ctrl-C to stop;
 Uvicorn finishes active shutdown after the listener has started.
@@ -37,5 +39,7 @@ Uvicorn finishes active shutdown after the listener has started.
 ```
 
 See the [documentation](docs/index.md) for configuration, deployment, tool
-names, and citation behavior. The static documentation site is
+names, and citation behavior. The [federation guide](docs/federated-mcp/README.md)
+records the verified contracts, limitations, and connector refresh procedure.
+The static documentation site is
 `https://proxy-fastmcp.perdl.com`.

@@ -1,0 +1,1035 @@
+{
+  "protocol_version": "2026-07-28",
+  "server_info": {
+    "name": "ISO 20022 Federated MCP",
+    "title": null,
+    "version": "4.2.8",
+    "description": null,
+    "website_url": null,
+    "icons": null
+  },
+  "server_capabilities": {
+    "experimental": null,
+    "logging": {},
+    "prompts": {
+      "list_changed": true
+    },
+    "resources": {
+      "subscribe": true,
+      "list_changed": true
+    },
+    "tools": {
+      "list_changed": true
+    },
+    "completions": null,
+    "extensions": {
+      "io.modelcontextprotocol/ui": {}
+    },
+    "tasks": null
+  },
+  "tools": [
+    {
+      "name": "search",
+      "title": "Search",
+      "description": "Find citable ISO 20022 model and MDR evidence; IDs work with fetch.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "fetch",
+      "title": "Fetch",
+      "description": "Fetch legacy Ecore evidence or a source-qualified MDR section.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "found": {
+            "type": "boolean"
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "describe_type",
+      "title": "Describe Type",
+      "description": "Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "search_elements",
+      "title": "Search Elements",
+      "description": "Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_neighborhood",
+      "title": "Get Neighborhood",
+      "description": "Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string"
+          },
+          "direction": {
+            "default": "both",
+            "type": "string"
+          },
+          "reference_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "depth": {
+            "default": 1,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "element_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "federated_search",
+      "title": "Federated Search",
+      "description": "Search selected sources with provenance and explicit partial-result status.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_sources",
+      "title": "List Sources",
+      "description": "List authoritative sources, current availability, and upstream capabilities.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_capabilities",
+      "title": "List Capabilities",
+      "description": "List the public MCP capabilities actually advertised by this proxy.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        }
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "health_check",
+      "title": "Health Check",
+      "description": "Report independent source and proxy status without masking outages.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_provenance",
+      "title": "Get Provenance",
+      "description": "Return source provenance for an evidence identifier.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "resolve_identifier",
+      "title": "Resolve Identifier",
+      "description": "Resolve verified source identifiers without asserting cross-source equivalence.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "type": "string"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "identifier"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_trace_path",
+      "title": "Get Trace Path",
+      "description": "Find bounded, explicit Ecore graph paths with typed and directed steps.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start_identifier": {
+            "type": "string"
+          },
+          "end_identifier": {
+            "type": "string"
+          },
+          "direction": {
+            "default": "both",
+            "type": "string"
+          },
+          "max_depth": {
+            "default": 5,
+            "type": "integer"
+          },
+          "max_paths": {
+            "default": 20,
+            "type": "integer"
+          },
+          "reference_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "start_identifier",
+          "end_identifier"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_coverage",
+      "title": "Get Coverage",
+      "description": "Report model and MDR population; cross-source coverage is not assessed.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_related_evidence",
+      "title": "Get Related Evidence",
+      "description": "Report cross-source mapping support without inventing relationships.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "mdr_list_mdrs",
+      "title": "List Mdrs",
+      "description": "List indexed MDR files, optionally filtered by first directory name.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "business_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        }
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "mdr_search_mdr",
+      "title": "Search Mdr",
+      "description": "Search MDR sections using SQLite FTS5 syntax, with optional exact message ID.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "msg_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "mdr_read_section",
+      "title": "Read Section",
+      "description": "Read a complete indexed Markdown section by its current section ID.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "section_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section_id"
+        ]
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "mdr_read_mdr",
+      "title": "Read Mdr",
+      "description": "Read a complete Markdown MDR file within the configured allowed roots.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rel_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rel_path"
+        ]
+      },
+      "output_schema": {
+        "properties": {
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "mdr_reindex_mdrs",
+      "title": "Reindex Mdrs",
+      "description": "Synchronize changed, added, and removed Markdown files into the index.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "ecore_search",
+      "title": "Search",
+      "description": "Find citable model evidence by ID, name, or keyword.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "url"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "ecore_fetch",
+      "title": "Fetch",
+      "description": "Fetch evidence by search ID, graph ID, or unique XMI ID; missing IDs return found=false.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "found": {
+            "type": "boolean"
+          }
+        }
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "ecore_describe_type",
+      "title": "Describe Type",
+      "description": "Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "ecore_search_elements",
+      "title": "Search Elements",
+      "description": "Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "ecore_get_neighborhood",
+      "title": "Get Neighborhood",
+      "description": "Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string"
+          },
+          "direction": {
+            "default": "both",
+            "type": "string"
+          },
+          "reference_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "depth": {
+            "default": 1,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "element_id"
+        ]
+      },
+      "output_schema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "read_only_hint": true
+      },
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "schema",
+      "uri": "ecore://ecore/schema",
+      "mime_type": "text/plain",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ]
+}

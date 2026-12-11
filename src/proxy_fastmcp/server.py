@@ -7,12 +7,14 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from datetime import datetime, timezone
 
 from fastmcp import Client, FastMCP
 from fastmcp.server import create_proxy
 import uvicorn
 
 from .config import Config, load_config
+from .federation import AUTHORITY, FETCH_SCHEMA, SEARCH_SCHEMA, SOURCES, Federation
 
 
 logger = logging.getLogger(__name__)
@@ -53,32 +55,185 @@ class StartupProgress:
 
 
 def build_mcp(config: Config) -> FastMCP:
-    """Mount both remote MCP servers under stable namespaces."""
-    mcp = FastMCP("MDR and Ecore Proxy")
+    """Expose legacy Ecore names, federated tools, and source-qualified tools."""
+    mcp = FastMCP("ISO 20022 Federated MCP")
+    federation = Federation(config)
     for name, url in config.upstreams.items():
-        mcp.mount(create_proxy(url, provider_error_strategy="raise"), namespace=name)
+        mcp.mount(create_proxy(url, provider_error_strategy="warn"), namespace=name)
+
+    read_only = {"readOnlyHint": True}
+
+    @mcp.tool(annotations=read_only, output_schema=SEARCH_SCHEMA)
+    async def search(query: str) -> dict:
+        """Find citable ISO 20022 model and MDR evidence; IDs work with fetch."""
+        outcome = await federation.search(query)
+        return {"results": [{key: item[key] for key in ("id", "title", "url")}
+                            for item in outcome.results],
+                "partial": outcome.partial, "source_status": outcome.sources}
+
+    @mcp.tool(annotations=read_only, output_schema=FETCH_SCHEMA)
+    async def fetch(id: str) -> dict:
+        """Fetch legacy Ecore evidence or a source-qualified MDR section."""
+        return await federation.fetch(id)
+
+    @mcp.tool(annotations=read_only)
+    async def describe_type(type_id: str) -> dict:
+        """Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions."""
+        return await federation.call("ecore", "describe_type", {"type_id": type_id})
+
+    @mcp.tool(annotations=read_only)
+    async def search_elements(query: str, type_id: str | None = None, limit: int = 20) -> dict:
+        """Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID."""
+        return await federation.call("ecore", "search_elements", {"query": query, "type_id": type_id, "limit": limit})
+
+    @mcp.tool(annotations=read_only)
+    async def get_neighborhood(element_id: str, direction: str = "both", reference_types: list[str] | None = None,
+                               depth: int = 1, limit: int = 100) -> dict:
+        """Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false."""
+        return await federation.call("ecore", "get_neighborhood", {
+            "element_id": element_id, "direction": direction, "reference_types": reference_types,
+            "depth": depth, "limit": limit,
+        })
+
+    @mcp.tool(annotations=read_only)
+    async def federated_search(query: str, sources: list[str] | None = None, limit: int = 20) -> dict:
+        """Search selected sources with provenance and explicit partial-result status."""
+        outcome = await federation.search(query, sources=sources, limit=limit)
+        return {"results": outcome.results, "partial": outcome.partial, "source_status": outcome.sources}
+
+    @mcp.tool(annotations=read_only)
+    async def list_sources() -> dict:
+        """List authoritative sources, current availability, and upstream capabilities."""
+        statuses = await federation.source_statuses()
+        observed_at = datetime.now(timezone.utc).isoformat()
+        return {"sources": [{"source_id": source, "name": AUTHORITY[source][0],
+                             "authority_scope": AUTHORITY[source][1],
+                             "status": statuses[source]["status"],
+                             "capabilities": statuses[source]["tool_names"],
+                             "protocol_version": statuses[source].get("protocol_version"),
+                             "observed_at": observed_at}
+                            for source in SOURCES]}
+
+    @mcp.tool(annotations=read_only)
+    async def list_capabilities(source_id: str | None = None) -> dict:
+        """List the public MCP capabilities actually advertised by this proxy."""
+        if source_id is not None and source_id not in (*SOURCES, "federated", "proxy"):
+            raise ValueError("source_id must be ecore, mdr, federated, or proxy")
+        listed = await mcp.list_tools()
+        capabilities = []
+        for tool in listed:
+            name = tool.name
+            owner = ("mdr" if name.startswith("mdr_") else
+                     "ecore" if name.startswith("ecore_") or name in
+                     {"describe_type", "search_elements", "get_neighborhood"} else
+                     "federated" if name in {"search", "fetch", "federated_search", "resolve_identifier",
+                                             "get_provenance", "get_trace_path", "get_coverage",
+                                             "get_related_evidence"} else "proxy")
+            if source_id is None or source_id == owner:
+                capabilities.append({"public_tool": name, "source_id": owner,
+                                     "description": tool.description or "",
+                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in SOURCES else None})
+        return {"capabilities": capabilities}
+
+    @mcp.tool(annotations=read_only)
+    async def health_check() -> dict:
+        """Report independent source and proxy status without masking outages."""
+        statuses = await federation.source_statuses()
+        for source, tool in (("ecore", "describe_type"), ("mdr", "list_mdrs")):
+            if statuses[source]["status"] == "available":
+                try:
+                    await federation.call(source, tool,
+                                          {"type_id": "BusinessTransaction"} if source == "ecore" else {})
+                    statuses[source]["invocation"] = "healthy"
+                except Exception as exc:
+                    statuses[source]["status"] = "degraded"
+                    statuses[source]["invocation"] = type(exc).__name__
+            else:
+                statuses[source]["invocation"] = "not_checked"
+        available = sum(value["status"] == "available" for value in statuses.values())
+        names = {tool.name for tool in await mcp.list_tools()}
+        required = {"search", "fetch", "describe_type", "search_elements", "get_neighborhood",
+                    "list_sources", "list_capabilities", "health_check", "federated_search",
+                    "get_provenance", "resolve_identifier", "get_trace_path", "get_coverage",
+                    "get_related_evidence"}
+        return {"status": "healthy" if available == 2 and required <= names else
+                "degraded" if available else "unavailable",
+                "proxy_liveness": "healthy", "proxy_readiness": "healthy" if available == 2 else
+                "degraded" if available else "unavailable",
+                "sources": statuses,
+                "discovery_integrity": {source: statuses[source]["status"] for source in SOURCES},
+                "tool_registration": {"status": "healthy" if required <= names else "degraded",
+                                      "missing": sorted(required - names)},
+                "routing_integrity": {"status": "not_checked",
+                                      "reason": "Use regression calls to verify individual public routes"},
+                "federated_search": {"status": "healthy" if available == 2 else
+                                     "degraded" if available else "unavailable"}}
+
+    @mcp.tool(annotations=read_only)
+    async def get_provenance(id: str) -> dict:
+        """Return source provenance for an evidence identifier."""
+        record = await federation.fetch(id)
+        return {"id": record["id"], "found": record.get("found", True),
+                "metadata": record.get("metadata", {}), "url": record.get("url")}
+
+    @mcp.tool(annotations=read_only)
+    async def resolve_identifier(identifier: str, sources: list[str] | None = None) -> dict:
+        """Resolve verified source identifiers without asserting cross-source equivalence."""
+        return await federation.resolve_identifier(identifier, sources)
+
+    @mcp.tool(annotations=read_only)
+    async def get_trace_path(start_identifier: str, end_identifier: str, direction: str = "both",
+                             max_depth: int = 5, max_paths: int = 20,
+                             reference_types: list[str] | None = None) -> dict:
+        """Find bounded, explicit Ecore graph paths with typed and directed steps."""
+        return await federation.trace_path(start_identifier, end_identifier, direction,
+                                           max_depth, max_paths, reference_types)
+
+    @mcp.tool(annotations=read_only)
+    async def get_coverage() -> dict:
+        """Report model and MDR population; cross-source coverage is not assessed."""
+        return await federation.coverage()
+
+    @mcp.tool(annotations=read_only)
+    async def get_related_evidence(identifier: str) -> dict:
+        """Report cross-source mapping support without inventing relationships."""
+        if not identifier.strip():
+            raise ValueError("identifier must not be blank")
+        return {"status": "INSUFFICIENT_EVIDENCE", "identifier": identifier,
+                "relationships": [], "complete": False,
+                "reason": "No governed cross-source mapping registry or explicit source assertion is available"}
     return mcp
 
 
 async def check_upstreams(
-    config: Config, timeout: float = 15.0, progress: Callable[[str], None] | None = None
-) -> None:
-    """Fail startup when either configured upstream cannot list MCP tools."""
+    config: Config, timeout: float = 15.0, progress: Callable[[str], None] | None = None,
+    strict: bool = True,
+) -> dict[str, str]:
+    """Observe upstream readiness; optionally reject a degraded startup."""
 
-    async def probe(name: str, url: str) -> None:
+    async def probe(name: str, url: str) -> tuple[str, str]:
         try:
             async with asyncio.timeout(timeout):
                 async with Client(url) as client:
                     await client.list_tools()
         except Exception as exc:
-            raise RuntimeError(f"{name} upstream is unavailable at {url}: {exc}") from exc
+            if strict:
+                raise RuntimeError(f"{name} upstream is unavailable at {url}: {exc}") from exc
+            message = f"{name} upstream unavailable ({type(exc).__name__}); continuing in degraded mode"
+            if progress is not None:
+                progress(message)
+            else:
+                logger.warning(message)
+            return name, "unavailable"
         message = f"{name} upstream ready: {url}"
         if progress is not None:
             progress(message)
         else:
             logger.info(message)
+        return name, "available"
 
-    await asyncio.gather(*(probe(name, url) for name, url in config.upstreams.items()))
+    results = await asyncio.gather(*(probe(name, url) for name, url in config.upstreams.items()))
+    return dict(results)
 
 
 def main() -> int:
@@ -92,7 +247,7 @@ def main() -> int:
             progress.report(f"Reading configuration {args.config}")
             config = load_config(args.config)
             progress.report("Checking MDR and Ecore HTTPS upstreams")
-            asyncio.run(check_upstreams(config, progress=progress.report))
+            asyncio.run(check_upstreams(config, progress=progress.report, strict=args.check))
             if args.check:
                 progress.report("Both upstreams are ready")
                 return 0

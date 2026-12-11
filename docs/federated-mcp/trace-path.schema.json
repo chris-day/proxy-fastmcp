@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proxy-fastmcp.perdl.com/federated-mcp/trace-path.schema.json",
+  "title": "Bounded Ecore trace path result v1.0.0",
+  "type": "object",
+  "required": ["status", "paths", "complete"],
+  "properties": {
+    "status": {"enum": ["RESOLVED", "SEARCH_LIMIT_REACHED", "SOURCE_UNAVAILABLE", "UNRESOLVED_REFERENCE", "INSUFFICIENT_EVIDENCE"]},
+    "complete": {"type": "boolean"},
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path_id", "steps"],
+        "properties": {
+          "path_id": {"type": "string"},
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["sequence", "source_id", "target_id", "reference", "direction", "assertion_type", "evidence_source"],
+              "properties": {
+                "sequence": {"type": "integer", "minimum": 1},
+                "source_id": {"type": "string"},
+                "target_id": {"type": "string"},
+                "reference": {"type": "string"},
+                "direction": {"enum": ["outbound", "inbound"]},
+                "assertion_type": {"const": "explicit"},
+                "evidence_source": {"const": "ecore"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

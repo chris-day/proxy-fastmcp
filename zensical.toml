@@ -10,4 +10,17 @@ nav = [
   { "Configuration" = "configuration.md" },
   { "Deployment" = "deployment.md" },
   { "MCP behavior" = "mcp-behavior.md" },
+  { "Federated MCP" = [
+    { "Overview" = "federated-mcp/README.md" },
+    { "Diagnostic report" = "federated-mcp/diagnostics/v1.0.0.md" },
+    { "Architecture" = "federated-mcp/architecture/v1.0.0.md" },
+    { "Tool contract" = "federated-mcp/contracts/v1.0.0.md" },
+    { "Identity and provenance" = "federated-mcp/contracts/identity-v1.0.0.md" },
+    { "Test report" = "federated-mcp/testing/v1.0.0.md" },
+    { "Operations" = "federated-mcp/operations/v1.0.0.md" },
+    { "ChatGPT integration" = "federated-mcp/operations/chatgpt-v1.0.0.md" },
+    { "Business process evidence" = "federated-mcp/examples/v1.0.0.md" },
+    { "ADR register" = "federated-mcp/adr/v1.0.0.md" },
+    { "Release notes" = "federated-mcp/release-notes-v1.0.0.md" },
+  ] },
 ]
