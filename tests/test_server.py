@@ -35,6 +35,10 @@ def test_namespaced_tools_and_resource(tmp_path: Path) -> None:
     def search_mdr(query: str) -> str:
         return f"mdr:{query}"
 
+    @mdr.tool
+    def reindex_mdrs() -> dict:
+        return {"updated": 1}
+
     @ecore.tool
     def search(query: str) -> str:
         return f"ecore:{query}"
@@ -60,6 +64,9 @@ def test_namespaced_tools_and_resource(tmp_path: Path) -> None:
             async with Client(proxy) as client:
                 names = {tool.name for tool in await client.list_tools()}
                 assert {"mdr_search_mdr", "ecore_search"} <= names
+                assert "mdr_reindex_mdrs" not in names
+                with pytest.raises(Exception, match="Unknown tool"):
+                    await client.call_tool("mdr_reindex_mdrs", {})
                 assert (await client.call_tool("mdr_search_mdr", {"query": "one"})).data == "mdr:one"
                 assert (await client.call_tool("ecore_search", {"query": "two"})).data == "ecore:two"
                 resources = await client.list_resources()
@@ -122,6 +129,9 @@ def test_legacy_tool_schemas_match_ecore_snapshot(monkeypatch: pytest.MonkeyPatc
 
 def test_capability_catalogue_matches_advertised_tools(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(proxy_server, "create_proxy", lambda *args, **kwargs: FastMCP("empty upstream"))
+    async def source_statuses(self):
+        return {source: {"status": "available"} for source in ("ecore", "mdr")}
+    monkeypatch.setattr(proxy_server.Federation, "source_statuses", source_statuses)
     config = Config(
         host="0.0.0.0", port=8448, mcp_path="/mcp",
         certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",

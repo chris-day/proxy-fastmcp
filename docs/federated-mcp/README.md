@@ -1,5 +1,7 @@
 # ISO 20022 Federated MCP
 
+The current corrective-action evidence is in [v1.1.0](diagnostics/v1.1.0.md).
+
 Version 1.0.0. This documentation records the implementation and live checks
 performed on 11 December 2026. It distinguishes verified proxy behavior from
 ChatGPT connector behavior that still requires a deployed endpoint and refresh.

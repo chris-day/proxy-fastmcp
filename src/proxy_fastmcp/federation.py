@@ -47,6 +47,28 @@ FETCH_SCHEMA = {
 }
 _ID_PATTERN = re.compile(r"^mdr:v1:([A-Za-z0-9_-]+)$")
 _MESSAGE_ID = re.compile(r"^[A-Za-z]{4}\.[0-9]{3}\.[0-9]{3}\.[0-9]{2}$")
+_MENTIONED_MESSAGE_ID = re.compile(r"\b[a-z]{4}\.\d{3}(?:\.\d{3}\.\d{2})?\b", re.IGNORECASE)
+_MESSAGE_NAME = re.compile(
+    r"\b[A-Z][A-Za-z0-9]*(?:Instruction|Report|Confirmation|Notification|Request|Response|Advice)\b"
+)
+
+
+def section_associations(section: dict[str, Any]) -> dict[str, Any]:
+    """Separate literal section mentions from the MDR index's document-wide IDs."""
+    content = section["content"]
+    section_ids = sorted({match.group().lower() for match in _MENTIONED_MESSAGE_ID.finditer(content)})
+    names = sorted(set(_MESSAGE_NAME.findall(content)))
+    document_ids = sorted(set(filter(None, section.get("msg_ids", "").split(","))))
+    return {
+        "document_message_ids": document_ids,
+        "section_message_ids": section_ids,
+        "referenced_messages": [{"name": name, "scope": "section_text",
+                                 "method": "literal_text_mention", "version_status": "UNRESOLVED"}
+                                for name in names],
+        "resolved_message_ids": [],
+        "candidate_message_ids": [],
+        "association_scope": "section_text_and_document_index",
+    }
 
 
 def encode_mdr_id(row: dict[str, Any]) -> str:
@@ -149,6 +171,65 @@ class Federation:
         outcomes = await asyncio.gather(*(self.discover(name) for name in SOURCES))
         return dict(zip(SOURCES, outcomes, strict=True))
 
+    async def exact_ecore_message(self, identifier: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
+        """Verify all four identifier components against typed Ecore objects."""
+        parts = identifier.lower().split(".")
+        response = await self.call("ecore", "search_elements", {
+            "query": identifier, "type_id": "MessageDefinitionIdentifier", "limit": 100})
+        rows = response["results"]
+        # The inspected Ecore implementation scores each of the four exact
+        # components at 10. Lower-scored rows cannot match all four fields.
+        candidates = [row for row in rows if row["score"] >= 40]
+
+        async def verify(row: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+            graph = await self.call("ecore", "get_neighborhood", {
+                "element_id": row["id"], "direction": "both", "depth": 0, "limit": 1})
+            nodes = graph.get("nodes", [])
+            if not nodes:
+                raise RuntimeError("Ecore identifier candidate could not be traversed")
+            attributes = nodes[0].get("attributes", {})
+            actual = [str(attributes.get(name, {}).get("value", "")).lower()
+                      for name in ("businessArea", "messageFunctionality", "flavour", "version")]
+            if actual[:3] != parts[:3]:
+                return None, None
+            evidence = await self.call("ecore", "fetch", {"id": row["id"]})
+            if evidence.get("found", True) is False:
+                raise RuntimeError("Ecore identifier candidate could not be fetched")
+            item = {"id": evidence["id"], "title": evidence["title"], "url": evidence["url"],
+                    "source_id": "ecore", "source_record_id": evidence["id"],
+                    "source_revision": row.get("source_revision")}
+            if actual == parts:
+                return {**item, "match_status": "EXACT"}, None
+            return None, {**item, "identifier": ".".join(actual), "match_status": "RELATED_VERSION"}
+
+        checked = await asyncio.gather(*(verify(row) for row in candidates))
+        # A full 100-row window with no lower-scored row cannot prove that
+        # every equal-scored candidate was seen.
+        incomplete = len(rows) == 100 and all(row["score"] >= 40 for row in rows)
+        return ([exact for exact, _ in checked if exact is not None],
+                [related for _, related in checked if related is not None], incomplete)
+
+    async def exact_mdr_sections(self, identifier: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
+        """Return sections that literally contain the full ID, not document-wide tags."""
+        rows = await self.call("mdr", "search_mdr", {
+            "query": mdr_query(identifier), "msg_id": identifier.lower(), "limit": 100})
+
+        async def verify(row: dict[str, Any]) -> dict[str, Any] | None:
+            section = await self.call("mdr", "read_section", {"section_id": row["section_id"]})
+            if not isinstance(section, dict) or section.get("rel_path") != row["rel_path"]:
+                raise RuntimeError("MDR identifier candidate no longer matches its section")
+            if identifier.lower() not in section_associations(section)["section_message_ids"]:
+                return None
+            return {"id": encode_mdr_id(row),
+                    "title": row["heading_path"] or row["doc_title"] or row["rel_path"],
+                    "url": row["citation_url"], "source_id": "mdr",
+                    "source_record_id": str(row["section_id"]),
+                    "source_revision": row["source_revision"], "rel_path": row["rel_path"],
+                    "match_status": "EXACT_SECTION_MENTION"}
+
+        checked = await asyncio.gather(*(verify(row) for row in rows))
+        return [item for item in checked if item is not None][:limit], len(rows) == 100
+
     async def search(self, query: str, sources: list[str] | None = None, limit: int = 20) -> SearchOutcome:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
             raise ValueError("limit must be 1..100")
@@ -157,17 +238,24 @@ class Federation:
             raise ValueError("sources must contain ecore, mdr, or both")
         if not query.strip() or len(query) > 512:
             raise ValueError("query must contain 1..512 characters of searchable text")
+        query = query.strip()
 
-        async def one(source: str) -> list[dict[str, Any]]:
+        async def one(source: str) -> tuple[list[dict[str, Any]], bool]:
+            if _MESSAGE_ID.fullmatch(query):
+                if source == "ecore":
+                    items, _, incomplete = await self.exact_ecore_message(query)
+                else:
+                    items, incomplete = await self.exact_mdr_sections(query, limit)
+                return items, incomplete
             if source == "ecore":
                 response = await self.call("ecore", "search", {"query": query})
-                return [{**item, "source_id": "ecore", "source_record_id": item["id"]}
-                        for item in response["results"]]
+                return ([{**item, "source_id": "ecore", "source_record_id": item["id"]}
+                         for item in response["results"]], False)
             response = await self.call("mdr", "search_mdr", {"query": mdr_query(query), "limit": limit})
-            return [{"id": encode_mdr_id(row), "title": row["heading_path"] or row["doc_title"] or row["rel_path"],
-                     "url": row["citation_url"], "source_id": "mdr", "source_record_id": str(row["section_id"]),
-                     "source_revision": row["source_revision"], "rel_path": row["rel_path"]}
-                    for row in response]
+            return ([{"id": encode_mdr_id(row), "title": row["heading_path"] or row["doc_title"] or row["rel_path"],
+                      "url": row["citation_url"], "source_id": "mdr", "source_record_id": str(row["section_id"]),
+                      "source_revision": row["source_revision"], "rel_path": row["rel_path"]}
+                     for row in response], False)
 
         responses = await asyncio.gather(*(one(source) for source in selected), return_exceptions=True)
         statuses: dict[str, dict[str, Any]] = {}
@@ -177,9 +265,10 @@ class Federation:
                 statuses[source] = {"status": "unavailable", "error_type": type(response).__name__}
                 batches[source] = []
             else:
-                statuses[source] = {"status": "available"}
-                batches[source] = response
-        if all(value["status"] != "available" for value in statuses.values()):
+                items, incomplete = response
+                statuses[source] = {"status": "incomplete" if incomplete else "available"}
+                batches[source] = items
+        if all(value["status"] == "unavailable" for value in statuses.values()):
             raise RuntimeError("All selected upstreams are unavailable")
         # Round-robin keeps both sources visible even when Ecore fills its 20-result window.
         results: list[dict[str, Any]] = []
@@ -214,7 +303,8 @@ class Federation:
                 "url": section["citation_url"],
                 "metadata": {"source_id": "mdr", "source_record_id": str(section["section_id"]),
                              "source_revision": section["source_revision"], "rel_path": section["rel_path"],
-                             "msg_ids": section["msg_ids"], "authority": "authoritative"},
+                             "msg_ids": section["msg_ids"], "msg_ids_scope": "document",
+                             "authority": "authoritative", **section_associations(section)},
             }
         response = await self.call("ecore", "fetch", {"id": identifier})
         if not isinstance(response, dict):
@@ -229,6 +319,48 @@ class Federation:
         selected = SOURCES if sources is None else tuple(dict.fromkeys(sources))
         if not identifier.strip() or not selected or any(source not in SOURCES for source in selected):
             raise ValueError("identifier and valid sources are required")
+        identifier = identifier.strip()
+        if _MESSAGE_ID.fullmatch(identifier):
+            canonical = identifier.lower()
+            candidates: list[dict[str, Any]] = []
+            related_versions: list[dict[str, Any]] = []
+            statuses: dict[str, str] = {}
+            for source in selected:
+                try:
+                    if source == "ecore":
+                        exact, related, incomplete = await self.exact_ecore_message(canonical)
+                        candidates.extend({"source_id": "ecore", "canonical_identifier": canonical,
+                                           "source_record_id": item["source_record_id"],
+                                           "source_revision": item["source_revision"],
+                                           "evidence_id": item["id"], "resolution_method": "FOUR_COMPONENT_MATCH",
+                                           "relationship_assertion": "EXACT"} for item in exact)
+                        related_versions.extend({"source_id": "ecore", "identifier": item["identifier"],
+                                                 "evidence_id": item["id"],
+                                                 "source_revision": item["source_revision"],
+                                                 "relationship_assertion": "RELATED_VERSION"}
+                                                for item in related)
+                    else:
+                        exact, incomplete = await self.exact_mdr_sections(canonical, 100)
+                        candidates.extend({"source_id": "mdr", "canonical_identifier": canonical,
+                                           "source_record_id": item["source_record_id"],
+                                           "source_revision": item["source_revision"],
+                                           "evidence_id": item["id"],
+                                           "resolution_method": "LITERAL_SECTION_MENTION",
+                                           "relationship_assertion": "DOCUMENTS_IDENTIFIER"}
+                                          for item in exact)
+                    statuses[source] = "incomplete" if incomplete else "available"
+                except Exception as exc:
+                    statuses[source] = f"unavailable:{type(exc).__name__}"
+            model_count = sum(item["source_id"] == "ecore" for item in candidates)
+            status = ("AMBIGUOUS" if model_count > 1 else "EXACT" if model_count == 1 else
+                      "NORMALISED" if candidates else "UNAVAILABLE" if all(
+                          value.startswith("unavailable") for value in statuses.values()) else
+                      "INCOMPLETE" if any(value != "available" for value in statuses.values()) else
+                      "NOT_FOUND")
+            return {"status": status, "identifier": identifier, "identifier_type":
+                    "message_definition_identifier", "candidates": candidates,
+                    "related_versions": related_versions, "source_status": statuses,
+                    "complete": all(value == "available" for value in statuses.values())}
         if identifier.startswith("mdr:"):
             decode_mdr_id(identifier)
         candidates: list[dict[str, Any]] = []

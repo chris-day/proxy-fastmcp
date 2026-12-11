@@ -61,6 +61,9 @@ def build_mcp(config: Config) -> FastMCP:
     federation = Federation(config)
     for name, url in config.upstreams.items():
         mcp.mount(create_proxy(url, provider_error_strategy="warn"), namespace=name)
+    # The gateway has no per-tool administrator authentication. Index mutation
+    # belongs on the MDR server's operator interface, not its public proxy.
+    mcp.disable(names={"mdr_reindex_mdrs"}, components={"tool"})
 
     read_only = {"readOnlyHint": True}
 
@@ -109,10 +112,12 @@ def build_mcp(config: Config) -> FastMCP:
     async def list_sources() -> dict:
         """List authoritative sources, current availability, and upstream capabilities."""
         statuses = await federation.source_statuses()
+        populations = (await federation.coverage())["sources"]
         observed_at = datetime.now(timezone.utc).isoformat()
         return {"sources": [{"source_id": source, "name": AUTHORITY[source][0],
                              "authority_scope": AUTHORITY[source][1],
                              "status": statuses[source]["status"],
+                             "source_revision": populations[source].get("source_revision"),
                              "capabilities": statuses[source]["tool_names"],
                              "protocol_version": statuses[source].get("protocol_version"),
                              "observed_at": observed_at}
@@ -124,6 +129,8 @@ def build_mcp(config: Config) -> FastMCP:
         if source_id is not None and source_id not in (*SOURCES, "federated", "proxy"):
             raise ValueError("source_id must be ecore, mdr, federated, or proxy")
         listed = await mcp.list_tools()
+        statuses = await federation.source_statuses()
+        available = sum(value["status"] == "available" for value in statuses.values())
         capabilities = []
         for tool in listed:
             name = tool.name
@@ -136,7 +143,13 @@ def build_mcp(config: Config) -> FastMCP:
             if source_id is None or source_id == owner:
                 capabilities.append({"public_tool": name, "source_id": owner,
                                      "description": tool.description or "",
-                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in SOURCES else None})
+                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in SOURCES else None,
+                                     "availability": statuses[owner]["status"] if owner in SOURCES else
+                                     ("available" if available == 2 else "degraded" if available else "unavailable")
+                                     if owner == "federated" else "available",
+                                     "compatibility_aliases": [name.removeprefix("ecore_")]
+                                     if name in {"ecore_describe_type", "ecore_search_elements",
+                                                 "ecore_get_neighborhood"} else []})
         return {"capabilities": capabilities}
 
     @mcp.tool(annotations=read_only)
