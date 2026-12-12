@@ -1,6 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.2.0",
   "baseline_protocol": "2026-07-28",
+  "inventory_fixture": "tests/fixtures/inventory/proxy_v1_2.json",
   "tools": [
     {
       "public_tool": "search",
@@ -16,7 +17,12 @@
       "source_id": "federated",
       "upstream_tools": [
         "ecore.fetch",
-        "mdr.read_section"
+        "mdr.resolve_section",
+        "mdr.read_section",
+        "mdr.get_diagram",
+        "mdr.get_diagram_provenance",
+        "mdr.list_mdrs",
+        "mdr.read_mdr"
       ],
       "availability": "registered"
     },
@@ -47,55 +53,120 @@
     {
       "public_tool": "federated_search",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore.search",
+        "mdr.search_mdr"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "list_sources",
       "source_id": "proxy",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore.tools/list",
+        "mdr.tools/list",
+        "ecore://schema",
+        "mdr.get_inventory_summary"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "list_capabilities",
       "source_id": "proxy",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "proxy.tools/list",
+        "ecore.tools/list",
+        "mdr.tools/list"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "health_check",
       "source_id": "proxy",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore.describe_type",
+        "mdr.list_mdrs"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "get_provenance",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "fetch"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "resolve_identifier",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore.fetch",
+        "ecore.describe_type",
+        "ecore.search_elements",
+        "ecore.get_neighborhood",
+        "mdr.get_diagram_provenance",
+        "mdr.resolve_section",
+        "mdr.list_mdrs",
+        "mdr.search_mdr"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "get_trace_path",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore.get_neighborhood",
+        "mdr.get_diagram_provenance",
+        "ecore.fetch"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "get_coverage",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "ecore://schema",
+        "mdr.list_mdrs",
+        "mdr.get_inventory_summary"
+      ],
       "availability": "registered"
     },
     {
       "public_tool": "get_related_evidence",
       "source_id": "federated",
-      "upstream_tools": [],
+      "upstream_tools": [
+        "mdr.get_diagram_provenance",
+        "ecore.fetch"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "resolve_diagram_elements",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.get_diagram",
+        "mdr.parse_diagram",
+        "mdr.get_diagram_provenance",
+        "ecore.fetch"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "reconcile_diagram",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.compare_diagram_narrative",
+        "resolve_diagram_elements"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_diagram_provenance",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.get_diagram_provenance"
+      ],
       "availability": "registered"
     },
     {
@@ -131,10 +202,82 @@
       "availability": "dynamic"
     },
     {
-      "public_tool": "mdr_reindex_mdrs",
+      "public_tool": "mdr_list_diagrams",
       "source_id": "mdr",
       "upstream_tools": [
-        "mdr.reindex_mdrs"
+        "mdr.list_diagrams"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_search_diagrams",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.search_diagrams"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_diagram",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_diagram"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_parse_diagram",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.parse_diagram"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_validate_diagram",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.validate_diagram"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_original_diagram",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_original_diagram"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_compare_diagram_narrative",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.compare_diagram_narrative"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_diagram_provenance",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_diagram_provenance"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_inventory_summary",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_inventory_summary"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_resolve_section",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.resolve_section"
       ],
       "availability": "dynamic"
     },
@@ -178,5 +321,8 @@
       ],
       "availability": "dynamic"
     }
+  ],
+  "disabled": [
+    "mdr_reindex_mdrs"
   ]
 }

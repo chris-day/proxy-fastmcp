@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proxy Ecore logical resource map v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "resources"],
+  "properties": {
+    "version": {"const": "1.0.0"},
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["physical_uri", "logical_resource_id", "source_revision"],
+        "properties": {
+          "physical_uri": {"type": "string", "minLength": 1},
+          "logical_resource_id": {"type": "string", "pattern": "^ecore:resource:v1:"},
+          "source_revision": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

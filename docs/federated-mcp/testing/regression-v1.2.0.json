@@ -1,0 +1,599 @@
+{
+  "report_version": "1.2.0",
+  "suite_command": ".venv/bin/pytest -q tests/test_prx12.py --junitxml=/tmp/proxy-prx12-v1.2.0.xml",
+  "summary": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0,
+    "mocked_or_fixture": 34
+  },
+  "live_integration": {
+    "status": "PASS",
+    "evidence_path": "scripts/verify_prx12_live.py",
+    "tool_count": 36,
+    "mdr_schema_matches": 14,
+    "mdr_snapshot_id": "b152a324c9c4132ff4c153157facb5abb4fabf9b89604230a9e67564649895d2",
+    "direct_diagram_id": "mdr:diagram:v2:096a5b0d8a4f437cb5eee1f8da51ce69",
+    "intermediary_diagram_id": "mdr:diagram:v2:a4383fb78e774151b341d139290053f0"
+  },
+  "cases": [
+    {
+      "test_id": "PRX12-001",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "All original tools remain advertised and executable.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_001_original_tools_advertised",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-002",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Proxy catalogue and actual discovery agree for each access profile.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_002_catalogue_matches_discovery",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-003",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Consumer cannot invoke administrative reindex; stale advertised route fails safely.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_003_admin_reindex_not_advertised",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-004",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Native diagram tools appear under documented MDR namespace.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_004_native_namespaced_tools",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-005",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Forwarded schemas and constraints agree with upstream contract.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_005_native_schema_preserved",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-006",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Every advertised consumer route has a valid executable mapping.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_006_every_public_route_unique",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-007",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Inventory pagination/snapshot/completeness metadata preserved end to end.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_007_inventory_metadata_not_rebuilt",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-008",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Raw PlantUML survives forwarding byte-for-byte where text transport permits; checksum agrees.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_008_raw_diagram_checksum",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-009",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Diagram IDs and revisions preserved; proxy does not generate competing IDs.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_009_native_diagram_id_and_revision",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-010",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Legacy MDR and Ecore evidence IDs still resolve safely.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_010_legacy_ecore_and_mdr_route",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-011",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Stale MDR IDs do not return unrelated evidence.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_011_stale_mdr_id_rejected",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-012",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Original asset reference and access policy preserved; unavailable asset explicit.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_012_original_asset_unavailable",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-013",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Source-local findings forwarded unchanged, cross-source findings separately identified.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_013_findings_separate",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-014",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "`pacs.008.001.08` absent fixture does not resolve as 06; related versions labelled.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_014_absent_08_not_promoted_from_06",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-015",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "`pacs.008.001.06` positive fixture matches four components.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_015_positive_06_four_components",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-016",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Native broad Ecore search described distinctly from exact resolution.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_016_broad_search_distinct_from_exact",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-017",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Ambiguous participant/message labels do not yield asserted identity.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_017_ambiguous_label_not_identity",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-018",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Mapping records preserve release, predicate, evidence and assertion status.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_018_mapping_provenance_fields",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-019",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Unapproved/inferred mappings not silently promoted to authoritative.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_019_unapproved_mapping_is_candidate",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-020",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Cross-release mismatch reported; index revision not treated as publication release.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_020_release_mismatch_not_asserted",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-021",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Missing mapping returns insufficient evidence rather than fabricated path.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_021_missing_mapping_has_no_path",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-022",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Approved fixture mapping enables traceable cross-source path.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_022_approved_mapping_trace",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-023",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Ecore trace retains typed directional steps and source provenance.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_023_ecore_typed_directional_trace",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-024",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Traversal schema advertises actual enum/range constraints.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_024_traversal_schema_bounds",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-025",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Completeness/truncation/depth/path-limit states are distinct and tested.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_025_trace_limits_reported",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-026",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Public logical resource IDs independent of deployment path; legacy aliases resolve.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_026_logical_id_survives_relocation",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-027",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Physical paths absent from new public contracts/errors; exceptions documented.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_027_logical_id_hides_physical_path",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-028",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Ecore/MDR outages isolated, no fabricated empty success.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_028_outage_not_empty_success",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-029",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Coverage separates populations, diagram counts and assessed mapping coverage.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_029_coverage_population_and_mapping_separate",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-030",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Unresolved Ecore references classified with evidence and limitations.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_030_unresolved_ecore_requires_evidence",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-031",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Governance and access constraints retained on original asset links.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_031_original_asset_policy_retained",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-032",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Connector discovery comparison distinguishes server state from cached inventory.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_032_connector_inventory_requires_live_refresh",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-033",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Direct and Intermediary end-to-end evidence, narrative and diagrams retrievable.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_033_direct_evidence_and_parse",
+      "reason_if_skipped_or_failed": null
+    },
+    {
+      "test_id": "PRX12-034",
+      "repository": "proxy-fastmcp",
+      "base_commit": "92cc23c4063674d0ebc6c21ba6081cbb9ecffb8d",
+      "worktree": "uncommitted v1.2.0 implementation",
+      "dependency_versions": {
+        "python": "3.14.4",
+        "fastmcp": "4.2.8"
+      },
+      "test_level": "mocked_or_fixture",
+      "input_fixture_or_snapshot": "tests/test_prx12.py local fixtures",
+      "expected_result": "Reconciliation reports optional narrative message without changing diagram source.",
+      "actual_result": "Assertion passed",
+      "status": "PASS",
+      "evidence_path": "tests/test_prx12.py::test_prx12_034_optional_message_stays_narrative_only",
+      "reason_if_skipped_or_failed": null
+    }
+  ]
+}

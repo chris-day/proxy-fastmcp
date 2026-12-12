@@ -15,6 +15,8 @@ class Config:
     certfile: Path
     keyfile: Path
     upstreams: dict[str, str]
+    mapping_registry_file: Path | None = None
+    ecore_resource_map_file: Path | None = None
 
 
 def _table(parent: dict, key: str) -> dict:
@@ -72,6 +74,23 @@ def load_config(path: str | Path) -> Config:
     server = _table(data, "server")
     tls = _table(server, "tls")
     upstreams = _table(data, "upstreams")
+    federation = data.get("federation", {})
+    if not isinstance(federation, dict):
+        raise ValueError("federation must be a TOML table")
+
+    def optional_file(key: str) -> Path | None:
+        value = federation.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"federation.{key} must be a file path")
+        candidate = Path(value).expanduser()
+        if not candidate.is_absolute():
+            candidate = source.parent / candidate
+        candidate = candidate.resolve()
+        if not candidate.is_file():
+            raise ValueError(f"federation.{key} is not a file: {candidate}")
+        return candidate
 
     host = server.get("host")
     if not isinstance(host, str):
@@ -106,4 +125,6 @@ def load_config(path: str | Path) -> Config:
         certfile=_tls_file(tls.get("certfile"), "certfile", source.parent),
         keyfile=_tls_file(tls.get("keyfile"), "keyfile", source.parent),
         upstreams=urls,
+        mapping_registry_file=optional_file("mapping_registry_file"),
+        ecore_resource_map_file=optional_file("ecore_resource_map_file"),
     )

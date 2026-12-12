@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proxy governed cross-source mapping registry v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registry_version", "mappings"],
+  "properties": {
+    "registry_version": {"const": "1.0.0"},
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["mapping_id", "source", "target", "predicate", "assertion_status", "method", "release_correspondence", "evidence_refs", "mapping_revision", "created_by", "reviewed_by", "lifecycle_status"],
+        "properties": {
+          "mapping_id": {"type": "string", "minLength": 1},
+          "source": {"$ref": "#/$defs/mdrEndpoint"},
+          "target": {"$ref": "#/$defs/ecoreEndpoint"},
+          "predicate": {"enum": ["documents", "depicts", "references", "correspondsTo", "derivedFrom"]},
+          "assertion_status": {"enum": ["EXPLICIT_MAPPING", "CANDIDATE", "INFERRED"]},
+          "method": {"type": "string", "minLength": 1},
+          "release_correspondence": {"enum": ["COMPATIBLE", "UNRESOLVED", "INCOMPATIBLE"]},
+          "evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "mapping_revision": {"type": "string", "minLength": 1},
+          "created_by": {"type": "string", "minLength": 1},
+          "reviewed_by": {"type": ["string", "null"]},
+          "lifecycle_status": {"enum": ["PROPOSED", "APPROVED", "REJECTED", "RETIRED"]}
+        },
+        "allOf": [{"if": {"properties": {"lifecycle_status": {"const": "APPROVED"}}}, "then": {"properties": {"assertion_status": {"const": "EXPLICIT_MAPPING"}, "release_correspondence": {"const": "COMPATIBLE"}, "evidence_refs": {"minItems": 1}, "reviewed_by": {"type": "string", "minLength": 1}}}}]
+      }
+    }
+  },
+  "$defs": {
+    "mdrEndpoint": {
+      "type": "object",
+      "required": ["source_id", "entity_id", "entity_revision"],
+      "properties": {"source_id": {"const": "mdr"}, "entity_id": {"type": "string", "pattern": "^mdr:"}, "entity_revision": {"type": "string", "minLength": 1}}
+    },
+    "ecoreEndpoint": {
+      "type": "object",
+      "required": ["source_id", "entity_id", "entity_revision"],
+      "properties": {"source_id": {"const": "ecore"}, "entity_id": {"type": "string", "pattern": "^ecore:object:v1:"}, "entity_revision": {"type": "string", "minLength": 1}}
+    }
+  }
+}

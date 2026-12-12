@@ -10,3 +10,9 @@ keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
 [upstreams]
 mdr = "https://starlord.perdl.com:8446/mcp"
 ecore = "https://starlord.perdl.com:8443/mcp"
+
+# Optional reviewed mappings. Leave unset until release-specific resources and
+# cross-source assertions have been verified and approved.
+# [federation]
+# ecore_resource_map_file = "docs/federated-mcp/ecore-resource-map.example.json"
+# mapping_registry_file = "docs/federated-mcp/mapping-registry.example.json"

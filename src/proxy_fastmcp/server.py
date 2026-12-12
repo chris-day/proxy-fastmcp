@@ -8,11 +8,13 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
+from typing import Annotated, Literal
 
 from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server import create_proxy
 import uvicorn
+from pydantic import Field
 
 from .config import Config, load_config
 from .federation import AUTHORITY, FETCH_SCHEMA, SEARCH_SCHEMA, SOURCES, Federation
@@ -94,8 +96,10 @@ def build_mcp(config: Config) -> FastMCP:
         return await federation.call("ecore", "search_elements", {"query": query, "type_id": type_id, "limit": limit})
 
     @mcp.tool(annotations=read_only)
-    async def get_neighborhood(element_id: str, direction: str = "both", reference_types: list[str] | None = None,
-                               depth: int = 1, limit: int = 100) -> dict:
+    async def get_neighborhood(element_id: str, direction: Literal["both", "out", "in"] = "both",
+                               reference_types: list[str] | None = None,
+                               depth: Annotated[int, Field(ge=0, le=5)] = 1,
+                               limit: Annotated[int, Field(ge=1, le=500)] = 100) -> dict:
         """Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false."""
         return await federation.call("ecore", "get_neighborhood", {
             "element_id": element_id, "direction": direction, "reference_types": reference_types,
@@ -139,7 +143,8 @@ def build_mcp(config: Config) -> FastMCP:
                      {"describe_type", "search_elements", "get_neighborhood"} else
                      "federated" if name in {"search", "fetch", "federated_search", "resolve_identifier",
                                              "get_provenance", "get_trace_path", "get_coverage",
-                                             "get_related_evidence"} else "proxy")
+                                             "get_related_evidence", "resolve_diagram_elements",
+                                             "reconcile_diagram", "get_diagram_provenance"} else "proxy")
             if source_id is None or source_id == owner:
                 capabilities.append({"public_tool": name, "source_id": owner,
                                      "description": tool.description or "",
@@ -172,7 +177,8 @@ def build_mcp(config: Config) -> FastMCP:
         required = {"search", "fetch", "describe_type", "search_elements", "get_neighborhood",
                     "list_sources", "list_capabilities", "health_check", "federated_search",
                     "get_provenance", "resolve_identifier", "get_trace_path", "get_coverage",
-                    "get_related_evidence"}
+                    "get_related_evidence", "resolve_diagram_elements", "reconcile_diagram",
+                    "get_diagram_provenance"}
         return {"status": "healthy" if available == 2 and required <= names else
                 "degraded" if available else "unavailable",
                 "proxy_liveness": "healthy", "proxy_readiness": "healthy" if available == 2 else
@@ -202,26 +208,44 @@ def build_mcp(config: Config) -> FastMCP:
         return await federation.resolve_identifier(identifier, sources)
 
     @mcp.tool(annotations=read_only)
-    async def get_trace_path(start_identifier: str, end_identifier: str, direction: str = "both",
-                             max_depth: int = 5, max_paths: int = 20,
+    async def get_trace_path(start_identifier: str, end_identifier: str,
+                             direction: Literal["both", "out", "in"] = "both",
+                             max_depth: Annotated[int, Field(ge=0, le=5)] = 5,
+                             max_paths: Annotated[int, Field(ge=1, le=20)] = 20,
                              reference_types: list[str] | None = None) -> dict:
-        """Find bounded, explicit Ecore graph paths with typed and directed steps."""
+        """Find bounded typed Ecore paths or reviewed, release-compatible direct cross-source mappings."""
         return await federation.trace_path(start_identifier, end_identifier, direction,
                                            max_depth, max_paths, reference_types)
 
     @mcp.tool(annotations=read_only)
     async def get_coverage() -> dict:
-        """Report model and MDR population; cross-source coverage is not assessed."""
+        """Report Ecore population, MDR diagram inventory and assessed mapping coverage separately."""
         return await federation.coverage()
 
     @mcp.tool(annotations=read_only)
-    async def get_related_evidence(identifier: str) -> dict:
-        """Report cross-source mapping support without inventing relationships."""
-        if not identifier.strip():
-            raise ValueError("identifier must not be blank")
-        return {"status": "INSUFFICIENT_EVIDENCE", "identifier": identifier,
-                "relationships": [], "complete": False,
-                "reason": "No governed cross-source mapping registry or explicit source assertion is available"}
+    async def get_related_evidence(identifier: str, target_release: str | None = None) -> dict:
+        """Return reviewed cross-source relations and separate unapproved candidates."""
+        return await federation.related_evidence(identifier, target_release)
+
+    @mcp.tool(annotations=read_only)
+    async def resolve_diagram_elements(diagram_id: str, diagram_revision: str | None = None,
+                                       sources: list[str] | None = None,
+                                       target_release: str | None = None) -> dict:
+        """Reconcile native MDR parsed elements with reviewed Ecore mappings; unresolved labels stay candidates."""
+        return await federation.diagram_elements(diagram_id, diagram_revision, sources, target_release)
+
+    @mcp.tool(annotations=read_only)
+    async def reconcile_diagram(diagram_id: str, diagram_revision: str | None = None,
+                                target_release: str | None = None,
+                                include_trace: bool = False) -> dict:
+        """Compose native MDR narrative findings and separately governed cross-source assertions."""
+        return await federation.reconcile_diagram(diagram_id, diagram_revision, target_release, include_trace)
+
+    @mcp.tool(annotations=read_only)
+    async def get_diagram_provenance(diagram_id: str, diagram_revision: str | None = None,
+                                     include_mappings: bool = True) -> dict:
+        """Combine native MDR diagram lineage with proxy mapping lineage without changing source provenance."""
+        return await federation.diagram_provenance(diagram_id, diagram_revision, include_mappings)
     return mcp
 
 

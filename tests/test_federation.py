@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from proxy_fastmcp.config import Config
-from proxy_fastmcp.federation import Federation, decode_mdr_id, encode_mdr_id, mdr_query, section_associations
+from proxy_fastmcp.federation import Federation, decode_mdr_id, encode_mdr_id, mdr_query
 
 
 def config(tmp_path: Path) -> Config:
@@ -61,8 +61,8 @@ def test_federated_search_and_fetch_round_trip(tmp_path: Path) -> None:
         fetched = await federation.fetch(result.results[1]["id"])
         assert fetched["url"] == row["citation_url"] and fetched["text"] == "Authoritative section text"
         assert fetched["metadata"]["source_revision"] == "mdr-2026"
-        assert fetched["metadata"]["msg_ids_scope"] == "document"
-        assert fetched["metadata"]["section_message_ids"] == []
+        assert fetched["metadata"]["msg_ids_scope"] == "DOCUMENT"
+        assert fetched["metadata"]["section_message_ids"] is None
 
     asyncio.run(exercise())
 
@@ -156,15 +156,12 @@ def test_classifier_name_resolves_to_verified_ecore_type(tmp_path: Path) -> None
 
 
 def test_document_ids_are_not_section_associations() -> None:
-    associations = section_associations({
-        "msg_ids": "pacs.008.001.06,pacs.008.001.08",
-        "content": "AccountOpeningInstruction is sent. pacs.008.001.08 is referenced here."})
-    assert associations["document_message_ids"] == ["pacs.008.001.06", "pacs.008.001.08"]
-    assert associations["section_message_ids"] == ["pacs.008.001.08"]
-    assert associations["referenced_messages"] == [{
-        "name": "AccountOpeningInstruction", "scope": "section_text",
-        "method": "literal_text_mention", "version_status": "UNRESOLVED"}]
-    assert associations["resolved_message_ids"] == []
+    record = Federation._section_record("mdr:section:v2:sample", {
+        **mdr_row(), "content": "AccountOpeningInstruction is sent. pacs.008.001.08 is referenced here.",
+        "msg_ids": "pacs.008.001.06,pacs.008.001.08", "msg_ids_scope": "DOCUMENT"})
+    assert record["metadata"]["msg_ids_scope"] == "DOCUMENT"
+    assert record["metadata"]["section_message_ids"] is None
+    assert record["metadata"]["section_association_status"] == "NOT_ASSESSED_BY_UPSTREAM"
 
 
 def test_full_message_id_search_requires_all_four_components(tmp_path: Path) -> None:
@@ -184,13 +181,12 @@ def test_full_message_id_search_requires_all_four_components(tmp_path: Path) -> 
             return {"id": "evidence-" + arguments["id"][-2:], "title": "Message ID", "url": "https://example.test/evidence"}
         if (source, tool) == ("mdr", "search_mdr"):
             return [mdr_row()]
-        if (source, tool) == ("mdr", "read_section"):
-            return {**mdr_row(), "content": "A different message is described", "msg_ids": "pacs.008.001.08"}
         raise AssertionError((source, tool))
 
     federation.call = call
     search = asyncio.run(federation.search("pacs.008.001.08"))
     assert [item["id"] for item in search.results] == ["evidence-08"]
+    assert search.partial
     result = asyncio.run(federation.resolve_identifier("pacs.008.001.08"))
     assert result["status"] == "EXACT"
     assert [item["evidence_id"] for item in result["candidates"]] == ["evidence-08"]
@@ -201,15 +197,12 @@ def test_message_id_document_tag_alone_is_not_a_section_match(tmp_path: Path) ->
     federation = Federation(config(tmp_path))
 
     async def call(source: str, tool: str, arguments: dict):
-        if (source, tool) == ("mdr", "search_mdr"):
-            return [mdr_row()]
-        assert (source, tool) == ("mdr", "read_section")
-        return {**mdr_row(), "content": "AccountOpeningInstruction is sent.",
-                "msg_ids": "pacs.008.001.08"}
+        assert (source, tool) == ("mdr", "search_mdr")
+        return [mdr_row()]
 
     federation.call = call
     result = asyncio.run(federation.resolve_identifier("pacs.008.001.08", sources=["mdr"]))
-    assert result["status"] == "NOT_FOUND"
+    assert result["status"] == "INCOMPLETE"
     assert result["candidates"] == []
 
 
@@ -217,11 +210,8 @@ def test_literal_mdr_section_identifier_is_retrievable(tmp_path: Path) -> None:
     federation = Federation(config(tmp_path))
 
     async def call(source: str, tool: str, arguments: dict):
-        if tool == "search_mdr":
-            return [mdr_row()]
-        assert tool == "read_section"
-        return {**mdr_row(), "content": "The pacs.008.001.08 message is documented here.",
-                "msg_ids": "pacs.008.001.06,pacs.008.001.08"}
+        assert tool == "search_mdr"
+        return [{**mdr_row(), "section_message_ids": ["pacs.008.001.08"]}]
 
     federation.call = call
     result = asyncio.run(federation.search("pacs.008.001.08", sources=["mdr"]))
@@ -252,9 +242,7 @@ def test_changed_mdr_candidate_is_reported_as_unavailable(tmp_path: Path) -> Non
     federation = Federation(config(tmp_path))
 
     async def call(source: str, tool: str, arguments: dict):
-        if tool == "search_mdr":
-            return [mdr_row()]
-        return "Section not found"
+        raise RuntimeError("upstream unavailable")
 
     federation.call = call
     with pytest.raises(RuntimeError, match="All selected upstreams are unavailable"):

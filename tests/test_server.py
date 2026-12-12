@@ -124,6 +124,16 @@ def test_legacy_tool_schemas_match_ecore_snapshot(monkeypatch: pytest.MonkeyPatc
     for name, upstream in expected.items():
         assert name in actual
         for field in ("input_schema", "output_schema", "annotations"):
+            if name == "get_neighborhood" and field == "input_schema":
+                public = actual[name][field]
+                upstream_schema = upstream[field]
+                assert public["required"] == upstream_schema["required"]
+                assert public["properties"]["element_id"] == upstream_schema["properties"]["element_id"]
+                assert public["properties"]["direction"]["enum"] == ["both", "out", "in"]
+                assert public["properties"]["depth"]["minimum"] == 0
+                assert public["properties"]["depth"]["maximum"] == 5
+                assert public["properties"]["limit"]["maximum"] == 500
+                continue
             assert actual[name][field] == upstream[field], (name, field)
 
 
