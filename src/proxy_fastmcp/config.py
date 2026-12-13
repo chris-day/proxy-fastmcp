@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from ipaddress import ip_address
 from pathlib import Path
+import re
 import tomllib
 from urllib.parse import urlsplit
 
@@ -17,6 +18,7 @@ class Config:
     upstreams: dict[str, str]
     mapping_registry_file: Path | None = None
     ecore_resource_map_file: Path | None = None
+    service_name: str = "proxy-fastmcp"
 
 
 def _table(parent: dict, key: str) -> dict:
@@ -115,6 +117,10 @@ def load_config(path: str | Path) -> Config:
     ):
         raise ValueError("server.mcp_path must be an absolute path without trailing /")
 
+    service_name = server.get("service_name", "proxy-fastmcp")
+    if not isinstance(service_name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", service_name) is None:
+        raise ValueError("server.service_name must be 1..64 letters, digits, dots, underscores, or hyphens")
+
     if set(upstreams) != {"mdr", "ecore"}:
         raise ValueError("upstreams must contain exactly mdr and ecore")
     urls = {name: _upstream_url(upstreams[name], name) for name in ("mdr", "ecore")}
@@ -127,4 +133,5 @@ def load_config(path: str | Path) -> Config:
         upstreams=urls,
         mapping_registry_file=optional_file("mapping_registry_file"),
         ecore_resource_map_file=optional_file("ecore_resource_map_file"),
+        service_name=service_name,
     )

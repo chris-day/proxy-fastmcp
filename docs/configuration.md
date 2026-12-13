@@ -5,6 +5,7 @@ are:
 
 ```toml
 [server]
+service_name = "proxy-fastmcp"
 host = "0.0.0.0"
 port = 8448
 mcp_path = "/mcp"
@@ -24,6 +25,11 @@ and key paths must exist and be readable by the service account. Relative
 paths are resolved from the configuration file's directory. Keep the private
 key readable only by the service account. Upstream entries must be HTTPS MCP
 URLs without URL credentials, query strings, or fragments.
+
+`server.service_name` prefixes Uvicorn startup, error, and access logs. For
+example, `proxy-fastmcp:INFO:     Started server process [101900]`. It defaults
+to `proxy-fastmcp` when omitted and accepts 1–64 letters, digits, dots,
+underscores, or hyphens.
 
 The bind address `0.0.0.0` accepts connections on every IPv4 interface. The
 public client URL uses the hostname covered by the configured TLS certificate.

@@ -29,10 +29,25 @@ ecore = "https://example.test:8443/mcp"
 
 def test_load_config_resolves_tls_files_and_bind_address(tmp_path: Path) -> None:
     config = load_config(write_config(tmp_path))
+    assert config.service_name == "proxy-fastmcp"
     assert config.host == "0.0.0.0"
     assert config.port == 8448
     assert config.certfile == tmp_path / "cert.pem"
     assert config.upstreams["mdr"] == "https://example.test:8446/mcp"
+
+
+def test_configured_service_name(tmp_path: Path) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text().replace("[server]\n", '[server]\nservice_name = "iso20022-proxy"\n'))
+    assert load_config(path).service_name == "iso20022-proxy"
+
+
+@pytest.mark.parametrize("name", ["", "bad:name", "bad\nname", "x" * 65])
+def test_rejects_invalid_service_name(tmp_path: Path, name: str) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text().replace("[server]\n", f"[server]\nservice_name = {name!r}\n"))
+    with pytest.raises(ValueError, match="server.service_name"):
+        load_config(path)
 
 
 @pytest.mark.parametrize("url", ["http://example.test/mcp", "https://example.test/mcp?x=1", "https://user:pass@example.test/mcp"])

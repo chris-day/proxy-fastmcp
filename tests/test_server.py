@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from pathlib import Path
 import socket
 import sys
@@ -10,6 +11,18 @@ import uvicorn
 
 from proxy_fastmcp.config import Config
 from proxy_fastmcp import server as proxy_server
+
+
+def test_uvicorn_startup_log_includes_configured_service_name() -> None:
+    settings = proxy_server.uvicorn_log_config("iso20022-proxy")
+    formatter = uvicorn.logging.DefaultFormatter(
+        fmt=settings["formatters"]["default"]["fmt"], use_colors=False
+    )
+    record = logging.LogRecord("uvicorn.error", logging.INFO, "", 0,
+                               "Started server process [101900]", (), None)
+    assert formatter.format(record) == "iso20022-proxy:INFO:     Started server process [101900]"
+    assert settings["formatters"]["access"]["fmt"].startswith("iso20022-proxy:")
+    assert uvicorn.config.LOGGING_CONFIG["formatters"]["default"]["fmt"] == "%(levelprefix)s %(message)s"
 
 
 async def serve_fixture(mcp: FastMCP) -> tuple[uvicorn.Server, asyncio.Task, str]:

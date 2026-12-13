@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from copy import deepcopy
 import logging
 import sys
 import threading
@@ -26,6 +27,14 @@ PROCESS_NATIVE = {"list_business_processes", "search_business_processes", "get_b
                   "get_business_process_transactions", "get_business_process_inventory_summary"}
 PROCESS_PUBLIC = {"resolve_business_process", "reconcile_business_process",
                   "get_business_process_coverage", "get_business_process_trace"}
+
+
+def uvicorn_log_config(service_name: str) -> dict:
+    """Prefix Uvicorn startup, error, and access lines with the service name."""
+    config = deepcopy(uvicorn.config.LOGGING_CONFIG)
+    for formatter in config["formatters"].values():
+        formatter["fmt"] = f"{service_name}:{formatter['fmt']}"
+    return config
 
 
 class StartupProgress:
@@ -346,6 +355,7 @@ def main() -> int:
             port=config.port,
             ssl_certfile=str(config.certfile),
             ssl_keyfile=str(config.keyfile),
+            log_config=uvicorn_log_config(config.service_name),
         )
     except KeyboardInterrupt:
         print("Interrupted; MCP proxy stopped.", file=sys.stderr, flush=True)
