@@ -16,6 +16,7 @@ from fastmcp import Client
 from .config import Config
 from .governance import MappingRegistry
 from .identity import EcoreIdentity
+from .process_federation import PROCESS_PREFIX, ProcessFederation
 
 
 SOURCES = ("ecore", "mdr")
@@ -50,7 +51,7 @@ FETCH_SCHEMA = {
 }
 _ID_PATTERN = re.compile(r"^mdr:v1:([A-Za-z0-9_-]+)$")
 _MESSAGE_ID = re.compile(r"^[A-Za-z]{4}\.[0-9]{3}\.[0-9]{3}\.[0-9]{2}$")
-MDR_V2_PREFIXES = ("mdr:document:v2:", "mdr:section:v2:", "mdr:diagram:v2:")
+MDR_V2_PREFIXES = ("mdr:document:v2:", "mdr:section:v2:", "mdr:diagram:v2:", PROCESS_PREFIX)
 
 
 def mdr_evidence_id(row: dict[str, Any]) -> str:
@@ -124,6 +125,7 @@ class Federation:
         self._calls = asyncio.Semaphore(16)
         self.mappings = MappingRegistry(config.mapping_registry_file)
         self.identity = EcoreIdentity(config.ecore_resource_map_file)
+        self.process = ProcessFederation(self)
 
     def mdr_url(self, citation: str) -> str:
         origin = urlsplit(self.config.upstreams["mdr"])
@@ -277,6 +279,8 @@ class Federation:
     async def fetch(self, identifier: str) -> dict[str, Any]:
         if not identifier or len(identifier) > 4096:
             raise ValueError("id must contain 1..4096 characters")
+        if identifier.startswith(PROCESS_PREFIX):
+            return await self.process.fetch(identifier)
         if identifier.startswith("mdr:diagram:v2:"):
             diagram = await self.call("mdr", "get_diagram", {"diagram_id": identifier})
             if not isinstance(diagram, dict) or diagram.get("diagram_id") != identifier:
@@ -402,7 +406,11 @@ class Federation:
                 return {"status": "NOT_FOUND", "identifier": identifier, "candidates": [],
                         "source_status": {source: "not_applicable" for source in selected}, "complete": True}
             try:
-                if identifier.startswith("mdr:diagram:v2:"):
+                if identifier.startswith(PROCESS_PREFIX):
+                    record = await self.process.record(identifier)
+                    revision = record["process_revision"]
+                    release = record["publication_release"]
+                elif identifier.startswith("mdr:diagram:v2:"):
                     record = await self.call("mdr", "get_diagram_provenance", {"diagram_id": identifier})
                     revision = record["diagram_revision"]
                     release = record.get("publication_release")
@@ -665,7 +673,8 @@ class Federation:
                     "evidence_refs": mapping["evidence_refs"],
                     "source_revision": (source if travel == "outbound" else target)["entity_revision"],
                     "target_revision": (target if travel == "outbound" else source)["entity_revision"],
-                    "release_correspondence": mapping["release_correspondence"]}
+                    "release_correspondence": mapping["release_correspondence"],
+                    "release_evidence": mapping.get("release_evidence")}
             digest = hashlib.sha256(json.dumps(step, sort_keys=True).encode()).hexdigest()[:24]
             paths.append({"path_id": digest, "steps": [step]})
             if len(paths) >= max_paths:
@@ -683,14 +692,25 @@ class Federation:
         if not self.mappings.usable(mapping):
             return False
         source, target = mapping["source"], mapping["target"]
-        if not source["entity_id"].startswith("mdr:diagram:v2:"):
+        if not source["entity_id"].startswith(("mdr:diagram:v2:", PROCESS_PREFIX)):
             return False
         try:
-            diagram_id = source["entity_id"].split("#element:", 1)[0]
-            provenance = await self.call("mdr", "get_diagram_provenance", {
-                "diagram_id": diagram_id, "diagram_revision": source["entity_revision"]})
+            if source["entity_id"].startswith(PROCESS_PREFIX):
+                provenance = await self.process.record(source["entity_id"])
+                source_current = provenance["process_revision"] == source["entity_revision"]
+                release = provenance["publication_release"]
+                evidence = mapping.get("release_evidence") or {}
+                source_current = (source_current and release.get("status") == "SOURCE_DOCUMENTED"
+                                  and evidence.get("source_release") == release.get("value")
+                                  and evidence.get("target_revision") == target["entity_revision"]
+                                  and bool(evidence.get("basis")))
+            else:
+                diagram_id = source["entity_id"].split("#element:", 1)[0]
+                provenance = await self.call("mdr", "get_diagram_provenance", {
+                    "diagram_id": diagram_id, "diagram_revision": source["entity_revision"]})
+                source_current = provenance.get("diagram_revision") == source["entity_revision"]
             model = await self.fetch(target["entity_id"])
-            return (provenance.get("diagram_revision") == source["entity_revision"]
+            return (source_current
                     and model.get("found", True) is not False
                     and model.get("metadata", {}).get("source_revision") == target["entity_revision"])
         except ValueError:

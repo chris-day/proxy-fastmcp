@@ -1,0 +1,17 @@
+{
+  "candidate_count": 4,
+  "candidate_names": [
+    "AccountOpening",
+    "AccountOpening",
+    "StatusOfAccountOpening-Intermediary",
+    "StatusOfAccountOpening-Direct"
+  ],
+  "coverage_status": "available",
+  "native_schema_matches": 21,
+  "process_occurrences": 425,
+  "proxy_tool_count": 47,
+  "sample_process_id": "mdr:businessprocess:v2:328e32312e4d480b854a8f9593f8a819",
+  "snapshot_id": "b704c66551ccc1ef34db5f9cc4e8f8ee912c869a4300a6ed5423f849393edbb4",
+  "status": "PASS",
+  "trace_status": "INSUFFICIENT_EVIDENCE"
+}

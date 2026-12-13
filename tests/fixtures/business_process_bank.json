@@ -1,0 +1,131 @@
+{
+  "source_name": "Account opening",
+  "name": "Account opening",
+  "normalised_name": "account opening",
+  "context": "BusinessProcess Description",
+  "classification": "BUSINESS_PROCESS",
+  "classification_status": "DOCUMENTED",
+  "scope_status": "IN_SCOPE",
+  "definition": null,
+  "trigger": null,
+  "preconditions": [],
+  "postconditions": [],
+  "roles": [],
+  "field_assertions": [],
+  "evidence": [
+    {
+      "document_id": "mdr:document:v2:28bf93c45bb648c5a8ed8f576c987c8d",
+      "section_id": "mdr:section:v2:c893fa9994924a308182a2686cf4a4fc",
+      "diagram_id": "mdr:diagram:v2:07af90618c1a40ceb84d65e4c5472bc3",
+      "method": "overview_usecase",
+      "assertion_status": "SOURCE_DOCUMENTED",
+      "source_language": "en",
+      "raw": "Account opening",
+      "locator": {
+        "line_start": 220,
+        "line_end": 220
+      },
+      "citation_url": "https://starlord.perdl.com:8446/process/mdr%3Abusinessprocess%3Av2%3A7de58b7eccba4b16b45cad203e8f176e"
+    }
+  ],
+  "activities": [],
+  "transactions": [
+    {
+      "source_name": "Account Opening Process",
+      "classification": "BUSINESS_TRANSACTION",
+      "evidence": {
+        "document_id": "mdr:document:v2:28bf93c45bb648c5a8ed8f576c987c8d",
+        "section_id": "mdr:section:v2:e12a744cf27740d0b1fc04ef492af1d5",
+        "diagram_id": null,
+        "method": "transaction_heading",
+        "assertion_status": "SOURCE_DOCUMENTED",
+        "source_language": "en",
+        "raw": "Account Opening Process",
+        "locator": {
+          "line_start": 397,
+          "line_end": 397
+        },
+        "citation_url": "https://starlord.perdl.com:8446/process/mdr%3Abusinessprocess%3Av2%3A7de58b7eccba4b16b45cad203e8f176e"
+      }
+    },
+    {
+      "source_name": "Account opening with rejection",
+      "classification": "BUSINESS_TRANSACTION",
+      "evidence": {
+        "document_id": "mdr:document:v2:28bf93c45bb648c5a8ed8f576c987c8d",
+        "section_id": "mdr:section:v2:8cbe26c74a734ae798c30f234e5334e2",
+        "diagram_id": null,
+        "method": "transaction_heading",
+        "assertion_status": "SOURCE_DOCUMENTED",
+        "source_language": "en",
+        "raw": "Account opening with rejection",
+        "locator": {
+          "line_start": 440,
+          "line_end": 440
+        },
+        "citation_url": "https://starlord.perdl.com:8446/process/mdr%3Abusinessprocess%3Av2%3A7de58b7eccba4b16b45cad203e8f176e"
+      }
+    },
+    {
+      "source_name": "Account opening with a request from the financial institution for additional information",
+      "classification": "BUSINESS_TRANSACTION",
+      "evidence": {
+        "document_id": "mdr:document:v2:28bf93c45bb648c5a8ed8f576c987c8d",
+        "section_id": "mdr:section:v2:52ec08ffb3024d45872d1bdbb079815d",
+        "diagram_id": null,
+        "method": "transaction_heading",
+        "assertion_status": "SOURCE_DOCUMENTED",
+        "source_language": "en",
+        "raw": "Account opening with a request from the financial institution for additional information",
+        "locator": {
+          "line_start": 474,
+          "line_end": 474
+        },
+        "citation_url": "https://starlord.perdl.com:8446/process/mdr%3Abusinessprocess%3Av2%3A7de58b7eccba4b16b45cad203e8f176e"
+      }
+    }
+  ],
+  "diagnostics": [],
+  "field_status": {
+    "definition": "NOT_DOCUMENTED_IN_EXAMINED_EVIDENCE",
+    "trigger": "NOT_DOCUMENTED_IN_EXAMINED_EVIDENCE",
+    "preconditions": "NOT_DOCUMENTED_IN_EXAMINED_EVIDENCE",
+    "postconditions": "NOT_DOCUMENTED_IN_EXAMINED_EVIDENCE",
+    "roles": "NOT_DOCUMENTED_IN_EXAMINED_EVIDENCE"
+  },
+  "source_revision": "iso20022-mdr-part1-20261211",
+  "extraction_version": "mdr-business-processes-1.1.7",
+  "document_id": "mdr:document:v2:28bf93c45bb648c5a8ed8f576c987c8d",
+  "rel_path": "ISO20022_MDRPart1_BankAccountManagement_2025_2026_v2.md",
+  "section_id": "mdr:section:v2:c893fa9994924a308182a2686cf4a4fc",
+  "process_revision": "44f2af130c7afad393f5b0984fcad50d299296453fdacd68a1e1c18e6da5ea07",
+  "business_process_id": "mdr:businessprocess:v2:7de58b7eccba4b16b45cad203e8f176e",
+  "publication_release": {
+    "status": "SOURCE_DOCUMENTED",
+    "value": "2025-2026",
+    "candidates": [
+      {
+        "value": "2025-2026",
+        "kind": "MAINTENANCE_CYCLE",
+        "method": "source_header",
+        "cycle_start": "2025",
+        "cycle_end": "2026"
+      },
+      {
+        "value": "2025-2026",
+        "kind": "MAINTENANCE_CYCLE",
+        "method": "filename",
+        "cycle_start": "2025",
+        "cycle_end": "2026"
+      }
+    ],
+    "message_set": "Bank Account Management - Maintenance 2025-2026",
+    "message_set_method": "source_header",
+    "business_domain": "UNKNOWN",
+    "domain_assignment_method": "NOT_ASSESSED"
+  },
+  "business_domain": "UNKNOWN",
+  "domain_assignment_method": "NOT_ASSESSED",
+  "citation_url": "https://starlord.perdl.com:8446/process/mdr%3Abusinessprocess%3Av2%3A7de58b7eccba4b16b45cad203e8f176e",
+  "snapshot_id": "b704c66551ccc1ef34db5f9cc4e8f8ee912c869a4300a6ed5423f849393edbb4"
+}

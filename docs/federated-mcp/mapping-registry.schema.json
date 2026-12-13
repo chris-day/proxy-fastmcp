@@ -15,7 +15,7 @@
           "mapping_id": {"type": "string", "minLength": 1},
           "source": {"$ref": "#/$defs/mdrEndpoint"},
           "target": {"$ref": "#/$defs/ecoreEndpoint"},
-          "predicate": {"enum": ["documents", "depicts", "references", "correspondsTo", "derivedFrom"]},
+          "predicate": {"enum": ["documents", "depicts", "references", "correspondsTo", "derivedFrom", "narrowerThan", "broaderThan"]},
           "assertion_status": {"enum": ["EXPLICIT_MAPPING", "CANDIDATE", "INFERRED"]},
           "method": {"type": "string", "minLength": 1},
           "release_correspondence": {"enum": ["COMPATIBLE", "UNRESOLVED", "INCOMPATIBLE"]},
@@ -23,9 +23,13 @@
           "mapping_revision": {"type": "string", "minLength": 1},
           "created_by": {"type": "string", "minLength": 1},
           "reviewed_by": {"type": ["string", "null"]},
-          "lifecycle_status": {"enum": ["PROPOSED", "APPROVED", "REJECTED", "RETIRED"]}
+          "lifecycle_status": {"enum": ["PROPOSED", "REVIEWED", "APPROVED", "REJECTED", "RETIRED", "SUPERSEDED", "STALE"]},
+          "release_evidence": {"type": "object", "required": ["source_release", "target_revision", "basis"], "properties": {"source_release": {"type": "string", "minLength": 1}, "target_revision": {"type": "string", "minLength": 1}, "basis": {"type": "string", "minLength": 1}}}
         },
-        "allOf": [{"if": {"properties": {"lifecycle_status": {"const": "APPROVED"}}}, "then": {"properties": {"assertion_status": {"const": "EXPLICIT_MAPPING"}, "release_correspondence": {"const": "COMPATIBLE"}, "evidence_refs": {"minItems": 1}, "reviewed_by": {"type": "string", "minLength": 1}}}}]
+        "allOf": [
+          {"if": {"properties": {"lifecycle_status": {"const": "APPROVED"}}}, "then": {"properties": {"assertion_status": {"const": "EXPLICIT_MAPPING"}, "release_correspondence": {"const": "COMPATIBLE"}, "evidence_refs": {"minItems": 1}, "reviewed_by": {"type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"lifecycle_status": {"const": "APPROVED"}, "source": {"properties": {"entity_id": {"pattern": "^mdr:businessprocess:v2:"}}}}}, "then": {"required": ["release_evidence"]}}
+        ]
       }
     }
   },

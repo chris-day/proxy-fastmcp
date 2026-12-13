@@ -21,6 +21,11 @@ from .federation import AUTHORITY, FETCH_SCHEMA, SEARCH_SCHEMA, SOURCES, Federat
 
 
 logger = logging.getLogger(__name__)
+PROCESS_NATIVE = {"list_business_processes", "search_business_processes", "get_business_process",
+                  "get_business_process_hierarchy", "get_business_process_activities",
+                  "get_business_process_transactions", "get_business_process_inventory_summary"}
+PROCESS_PUBLIC = {"resolve_business_process", "reconcile_business_process",
+                  "get_business_process_coverage", "get_business_process_trace"}
 
 
 class StartupProgress:
@@ -65,7 +70,7 @@ def build_mcp(config: Config) -> FastMCP:
         mcp.mount(create_proxy(url, provider_error_strategy="warn"), namespace=name)
     # The gateway has no per-tool administrator authentication. Index mutation
     # belongs on the MDR server's operator interface, not its public proxy.
-    mcp.disable(names={"mdr_reindex_mdrs"}, components={"tool"})
+    mcp.disable(names={"mdr_reindex_mdrs", "mdr_import_validation", "mdr_generate_mappings"}, components={"tool"})
 
     read_only = {"readOnlyHint": True}
 
@@ -135,6 +140,7 @@ def build_mcp(config: Config) -> FastMCP:
         listed = await mcp.list_tools()
         statuses = await federation.source_statuses()
         available = sum(value["status"] == "available" for value in statuses.values())
+        process_ready = PROCESS_NATIVE <= set(statuses["mdr"].get("tool_names", []))
         capabilities = []
         for tool in listed:
             name = tool.name
@@ -144,12 +150,15 @@ def build_mcp(config: Config) -> FastMCP:
                      "federated" if name in {"search", "fetch", "federated_search", "resolve_identifier",
                                              "get_provenance", "get_trace_path", "get_coverage",
                                              "get_related_evidence", "resolve_diagram_elements",
-                                             "reconcile_diagram", "get_diagram_provenance"} else "proxy")
+                                             "reconcile_diagram", "get_diagram_provenance",
+                                             "resolve_business_process", "reconcile_business_process",
+                                             "get_business_process_coverage", "get_business_process_trace"} else "proxy")
             if source_id is None or source_id == owner:
                 capabilities.append({"public_tool": name, "source_id": owner,
                                      "description": tool.description or "",
                                      "upstream_tool": name.removeprefix(f"{owner}_") if owner in SOURCES else None,
-                                     "availability": statuses[owner]["status"] if owner in SOURCES else
+                                     "availability": "unavailable" if name in PROCESS_PUBLIC and not process_ready else
+                                     statuses[owner]["status"] if owner in SOURCES else
                                      ("available" if available == 2 else "degraded" if available else "unavailable")
                                      if owner == "federated" else "available",
                                      "compatibility_aliases": [name.removeprefix("ecore_")]
@@ -174,19 +183,24 @@ def build_mcp(config: Config) -> FastMCP:
                 statuses[source]["invocation"] = "not_checked"
         available = sum(value["status"] == "available" for value in statuses.values())
         names = {tool.name for tool in await mcp.list_tools()}
+        process_missing = sorted({"mdr_" + name for name in PROCESS_NATIVE} - names)
         required = {"search", "fetch", "describe_type", "search_elements", "get_neighborhood",
                     "list_sources", "list_capabilities", "health_check", "federated_search",
                     "get_provenance", "resolve_identifier", "get_trace_path", "get_coverage",
                     "get_related_evidence", "resolve_diagram_elements", "reconcile_diagram",
-                    "get_diagram_provenance"}
-        return {"status": "healthy" if available == 2 and required <= names else
+                    "get_diagram_provenance", "resolve_business_process",
+                    "reconcile_business_process", "get_business_process_coverage",
+                    "get_business_process_trace"}
+        return {"status": "healthy" if available == 2 and required <= names and not process_missing else
                 "degraded" if available else "unavailable",
-                "proxy_liveness": "healthy", "proxy_readiness": "healthy" if available == 2 else
+                "proxy_liveness": "healthy", "proxy_readiness": "healthy" if available == 2 and not process_missing else
                 "degraded" if available else "unavailable",
                 "sources": statuses,
                 "discovery_integrity": {source: statuses[source]["status"] for source in SOURCES},
                 "tool_registration": {"status": "healthy" if required <= names else "degraded",
                                       "missing": sorted(required - names)},
+                "process_contract": {"status": "healthy" if not process_missing else "unavailable",
+                                     "missing": process_missing},
                 "routing_integrity": {"status": "not_checked",
                                       "reason": "Use regression calls to verify individual public routes"},
                 "federated_search": {"status": "healthy" if available == 2 else
@@ -246,6 +260,33 @@ def build_mcp(config: Config) -> FastMCP:
                                      include_mappings: bool = True) -> dict:
         """Combine native MDR diagram lineage with proxy mapping lineage without changing source provenance."""
         return await federation.diagram_provenance(diagram_id, diagram_revision, include_mappings)
+
+    @mcp.tool(annotations=read_only)
+    async def resolve_business_process(business_process_id: str, process_revision: str | None = None,
+                                       max_candidates: Annotated[int, Field(ge=1, le=50)] = 20,
+                                       include_evidence: bool = True) -> dict:
+        """Find verified Ecore BusinessProcess review candidates for one MDR occurrence; labels never assert identity."""
+        return await federation.process.resolve(business_process_id, process_revision,
+                                                max_candidates, include_evidence)
+
+    @mcp.tool(annotations=read_only)
+    async def reconcile_business_process(business_process_id: str, process_revision: str | None = None,
+                                         include_trace: bool = False) -> dict:
+        """Keep documentary process findings distinct from governed Ecore correspondence and candidates."""
+        return await federation.process.reconcile(business_process_id, process_revision, include_trace)
+
+    @mcp.tool(annotations=read_only)
+    async def get_business_process_coverage() -> dict:
+        """Count native MDR process occurrences, Ecore BusinessProcess instances and assessed mappings separately."""
+        return await federation.process.coverage()
+
+    @mcp.tool(annotations=read_only)
+    async def get_business_process_trace(start_identifier: str, end_identifier: str,
+                                         direction: Literal["both", "out", "in"] = "both",
+                                         max_depth: Annotated[int, Field(ge=0, le=5)] = 5,
+                                         max_paths: Annotated[int, Field(ge=1, le=20)] = 20) -> dict:
+        """Return bounded source-local process paths or current reviewed cross-source mapping steps."""
+        return await federation.process.trace(start_identifier, end_identifier, direction, max_depth, max_paths)
     return mcp
 
 

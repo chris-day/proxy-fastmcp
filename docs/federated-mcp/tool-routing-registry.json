@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "baseline_protocol": "2026-07-28",
-  "inventory_fixture": "tests/fixtures/inventory/proxy_v1_2.json",
+  "inventory_fixture": "tests/fixtures/inventory/proxy_v1_3.json",
   "tools": [
     {
       "public_tool": "search",
@@ -320,9 +320,108 @@
         "ecore.get_neighborhood"
       ],
       "availability": "dynamic"
+    },
+    {
+      "public_tool": "resolve_business_process",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.get_business_process",
+        "ecore.describe_type",
+        "ecore.search_elements",
+        "ecore.get_neighborhood",
+        "ecore.fetch"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "reconcile_business_process",
+      "source_id": "federated",
+      "upstream_tools": [
+        "resolve_business_process",
+        "mdr.get_business_process"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_business_process_coverage",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.get_business_process_inventory_summary",
+        "mdr.list_business_processes",
+        "ecore://schema"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "get_business_process_trace",
+      "source_id": "federated",
+      "upstream_tools": [
+        "mdr.get_business_process_hierarchy",
+        "ecore.get_neighborhood",
+        "proxy_mapping_registry"
+      ],
+      "availability": "registered"
+    },
+    {
+      "public_tool": "mdr_list_business_processes",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.list_business_processes"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_search_business_processes",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.search_business_processes"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_business_process",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_business_process"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_business_process_hierarchy",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_business_process_hierarchy"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_business_process_activities",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_business_process_activities"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_business_process_transactions",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_business_process_transactions"
+      ],
+      "availability": "dynamic"
+    },
+    {
+      "public_tool": "mdr_get_business_process_inventory_summary",
+      "source_id": "mdr",
+      "upstream_tools": [
+        "mdr.get_business_process_inventory_summary"
+      ],
+      "availability": "dynamic"
     }
   ],
   "disabled": [
+    "mdr_generate_mappings",
+    "mdr_import_validation",
     "mdr_reindex_mdrs"
   ]
 }

@@ -1,0 +1,5 @@
+# Proxy release notes v1.3.0
+
+The proxy now forwards seven released MDR Business Process methods under `mdr_`, routes native process IDs through `fetch`, and adds process resolution, reconciliation, coverage and trace tools. Ecore candidates are classifier-verified, context-ranked and never approved by score. A governed process mapping needs release evidence and current source revisions. An offline candidate exporter supports dry-run, audit and resume without modifying mappings or MDR data.
+
+The previous 36 tools remain available. Validation: 103 proxy tests, 120 MDR tests, 17 Ecore passes with one expected skip, prior live federation/diagram checks, v1.3 live process check, and Zensical build. The proxy HTTPS listener and ChatGPT connector remain to be verified after an authorised deployment. Exported MDR process IDs from the release artefact do not currently resolve on the live server's separate identity registry despite the same snapshot; use live-discovered IDs and resolve the upstream migration before relying on artefact IDs.

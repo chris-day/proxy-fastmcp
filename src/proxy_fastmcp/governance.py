@@ -5,8 +5,9 @@ from pathlib import Path
 from typing import Any
 
 
-PREDICATES = {"documents", "depicts", "references", "correspondsTo", "derivedFrom"}
-LIFECYCLES = {"PROPOSED", "APPROVED", "REJECTED", "RETIRED"}
+PREDICATES = {"documents", "depicts", "references", "correspondsTo", "derivedFrom",
+              "narrowerThan", "broaderThan"}
+LIFECYCLES = {"PROPOSED", "REVIEWED", "APPROVED", "REJECTED", "RETIRED", "SUPERSEDED", "STALE"}
 ASSERTIONS = {"EXPLICIT_MAPPING", "CANDIDATE", "INFERRED"}
 RELEASES = {"COMPATIBLE", "UNRESOLVED", "INCOMPATIBLE"}
 
@@ -66,6 +67,13 @@ class MappingRegistry:
                 or record["release_correspondence"] != "COMPATIBLE"
                 or not record["evidence_refs"] or not record["reviewed_by"]):
             raise ValueError("Approved mapping needs explicit evidence, release compatibility and review")
+        if record["source"]["entity_id"].startswith("mdr:businessprocess:v2:") and record["lifecycle_status"] == "APPROVED":
+            evidence = record.get("release_evidence")
+            if (not isinstance(evidence, dict)
+                    or not all(isinstance(evidence.get(key), str) and evidence[key]
+                               for key in ("source_release", "target_revision", "basis"))
+                    or evidence["target_revision"] != record["target"]["entity_revision"]):
+                raise ValueError("Approved process mapping needs documented release alignment")
 
     def for_entity(self, identifier: str) -> list[dict[str, Any]]:
         return [record for record in self.records if identifier in
