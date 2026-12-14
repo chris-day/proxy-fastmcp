@@ -40,7 +40,7 @@ def uvicorn_log_config(service_name: str) -> dict:
 class StartupProgress:
     """Report startup phases and repeat the current phase during slow work."""
 
-    def __init__(self, heartbeat_seconds: float = 15.0) -> None:
+    def __init__(self, heartbeat_seconds: float | None = 15.0) -> None:
         self.started = time.monotonic()
         self.heartbeat_seconds = heartbeat_seconds
         self.phase = "starting"
@@ -62,6 +62,8 @@ class StartupProgress:
             print(f"[startup +{time.monotonic() - self.started:.0f}s] {message}", file=sys.stderr, flush=True)
 
     def _heartbeat(self) -> None:
+        if self.heartbeat_seconds is None:
+            return
         while not self.stopped.wait(self.heartbeat_seconds):
             with self.lock:
                 print(
@@ -337,9 +339,9 @@ def main() -> int:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     try:
-        with StartupProgress() as progress:
-            progress.report(f"Reading configuration {args.config}")
-            config = load_config(args.config)
+        config = load_config(args.config)
+        with StartupProgress(config.startup_heartbeat_seconds) as progress:
+            progress.report(f"Loaded configuration {args.config}")
             progress.report("Checking MDR and Ecore HTTPS upstreams")
             asyncio.run(check_upstreams(config, progress=progress.report, strict=args.check))
             if args.check:

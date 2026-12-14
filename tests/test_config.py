@@ -30,6 +30,7 @@ ecore = "https://example.test:8443/mcp"
 def test_load_config_resolves_tls_files_and_bind_address(tmp_path: Path) -> None:
     config = load_config(write_config(tmp_path))
     assert config.service_name == "proxy-fastmcp"
+    assert config.startup_heartbeat_seconds == 15.0
     assert config.host == "0.0.0.0"
     assert config.port == 8448
     assert config.certfile == tmp_path / "cert.pem"
@@ -40,6 +41,21 @@ def test_configured_service_name(tmp_path: Path) -> None:
     path = write_config(tmp_path)
     path.write_text(path.read_text().replace("[server]\n", '[server]\nservice_name = "iso20022-proxy"\n'))
     assert load_config(path).service_name == "iso20022-proxy"
+
+
+@pytest.mark.parametrize("value, expected", [("0.25", 0.25), ('"never"', None)])
+def test_configured_startup_heartbeat(tmp_path: Path, value: str, expected: float | None) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text().replace("[server]\n", f"[server]\nstartup_heartbeat_seconds = {value}\n"))
+    assert load_config(path).startup_heartbeat_seconds == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-1", '"disabled"', "true"])
+def test_rejects_invalid_startup_heartbeat(tmp_path: Path, value: str) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text().replace("[server]\n", f"[server]\nstartup_heartbeat_seconds = {value}\n"))
+    with pytest.raises(ValueError, match="server.startup_heartbeat_seconds"):
+        load_config(path)
 
 
 @pytest.mark.parametrize("name", ["", "bad:name", "bad\nname", "x" * 65])

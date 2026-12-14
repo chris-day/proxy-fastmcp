@@ -205,6 +205,41 @@ def test_startup_progress_reports_heartbeat_and_stops(capsys: pytest.CaptureFixt
     assert not progress.thread.is_alive()
 
 
+def test_startup_progress_can_disable_heartbeat(capsys: pytest.CaptureFixture[str]) -> None:
+    with proxy_server.StartupProgress(heartbeat_seconds=None) as progress:
+        progress.report("Checking upstreams")
+        time.sleep(0.03)
+    assert "Still working" not in capsys.readouterr().err
+    assert not progress.thread.is_alive()
+
+
+def test_main_uses_configured_startup_heartbeat(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["proxy-fastmcp", "--config", "config.toml"])
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.example.test/mcp", "ecore": "https://ecore.example.test/mcp"},
+        startup_heartbeat_seconds=None,
+    )
+    monkeypatch.setattr(proxy_server, "load_config", lambda _: config)
+    observed = []
+    original_progress = proxy_server.StartupProgress
+
+    def capture_progress(heartbeat_seconds: float | None) -> proxy_server.StartupProgress:
+        observed.append(heartbeat_seconds)
+        return original_progress(heartbeat_seconds)
+
+    async def interrupted_check(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(proxy_server, "StartupProgress", capture_progress)
+    monkeypatch.setattr(proxy_server, "check_upstreams", interrupted_check)
+    assert proxy_server.main() == 130
+    assert observed == [None]
+
+
 @pytest.mark.parametrize("phase", ["startup", "serving"])
 def test_control_c_exits_without_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path, phase: str

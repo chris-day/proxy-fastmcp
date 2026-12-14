@@ -1,5 +1,7 @@
 [server]
 service_name = "proxy-fastmcp"
+# Seconds between startup progress reminders; use "never" to disable (default 15).
+# startup_heartbeat_seconds = 15
 host = "0.0.0.0"
 port = 8448
 mcp_path = "/mcp"

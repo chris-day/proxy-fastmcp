@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from ipaddress import ip_address
+import math
 from pathlib import Path
 import re
 import tomllib
@@ -19,6 +20,7 @@ class Config:
     mapping_registry_file: Path | None = None
     ecore_resource_map_file: Path | None = None
     service_name: str = "proxy-fastmcp"
+    startup_heartbeat_seconds: float | None = 15.0
 
 
 def _table(parent: dict, key: str) -> dict:
@@ -121,6 +123,13 @@ def load_config(path: str | Path) -> Config:
     if not isinstance(service_name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", service_name) is None:
         raise ValueError("server.service_name must be 1..64 letters, digits, dots, underscores, or hyphens")
 
+    heartbeat = server.get("startup_heartbeat_seconds", 15.0)
+    if heartbeat == "never":
+        heartbeat = None
+    elif (isinstance(heartbeat, bool) or not isinstance(heartbeat, (int, float))
+          or not math.isfinite(heartbeat) or heartbeat <= 0):
+        raise ValueError('server.startup_heartbeat_seconds must be a positive number or "never"')
+
     if set(upstreams) != {"mdr", "ecore"}:
         raise ValueError("upstreams must contain exactly mdr and ecore")
     urls = {name: _upstream_url(upstreams[name], name) for name in ("mdr", "ecore")}
@@ -134,4 +143,5 @@ def load_config(path: str | Path) -> Config:
         mapping_registry_file=optional_file("mapping_registry_file"),
         ecore_resource_map_file=optional_file("ecore_resource_map_file"),
         service_name=service_name,
+        startup_heartbeat_seconds=heartbeat,
     )

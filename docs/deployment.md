@@ -27,7 +27,8 @@ The launcher changes to the project root and replaces itself with the virtual
 environment's Python process, so Ctrl-C reaches the server directly. Startup
 messages show elapsed time for configuration, upstream discovery, and mounting.
 During a long startup phase, a heartbeat repeats the current phase every
-15 seconds. Press Ctrl-C to stop: during startup the process exits with status
+15 seconds by default. Set `server.startup_heartbeat_seconds` to a positive
+number of seconds or `"never"` to disable it. Press Ctrl-C to stop: during startup the process exits with status
 130 and no traceback; after listening starts, Uvicorn handles graceful
 shutdown. To validate without listening, use `--check`.
 The static documentation site has a separate hostname and builds with:

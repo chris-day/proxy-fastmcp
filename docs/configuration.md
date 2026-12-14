@@ -6,6 +6,7 @@ are:
 ```toml
 [server]
 service_name = "proxy-fastmcp"
+startup_heartbeat_seconds = 15
 host = "0.0.0.0"
 port = 8448
 mcp_path = "/mcp"
@@ -30,6 +31,11 @@ URLs without URL credentials, query strings, or fragments.
 example, `proxy-fastmcp:INFO:     Started server process [101900]`. It defaults
 to `proxy-fastmcp` when omitted and accepts 1–64 letters, digits, dots,
 underscores, or hyphens.
+
+`server.startup_heartbeat_seconds` controls how often the current startup
+phase is repeated while upstream discovery or mounting takes time. It defaults
+to 15 seconds. Set a positive number of seconds, or `"never"` to disable
+heartbeat reminders. Startup phase changes are still reported.
 
 The bind address `0.0.0.0` accepts connections on every IPv4 interface. The
 public client URL uses the hostname covered by the configured TLS certificate.
