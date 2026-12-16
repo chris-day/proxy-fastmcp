@@ -25,6 +25,33 @@ def test_uvicorn_startup_log_includes_configured_service_name() -> None:
     assert uvicorn.config.LOGGING_CONFIG["formatters"]["default"]["fmt"] == "%(levelprefix)s %(message)s"
 
 
+def test_health_check_reports_configured_plantuml_utility(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(proxy_server, "create_proxy", lambda *args, **kwargs: FastMCP("empty upstream"))
+
+    async def source_statuses(self):
+        return {name: {"status": "unavailable", "tool_names": []} for name in ("mdr", "ecore")}
+
+    async def probe_plantuml(config):
+        return {"status": "degraded", "reason": "renderer_probe"}
+
+    monkeypatch.setattr(proxy_server.Federation, "source_statuses", source_statuses)
+    monkeypatch.setattr(proxy_server, "probe_plantuml", probe_plantuml)
+    config = Config(
+        host="0.0.0.0", port=8448, mcp_path="/mcp",
+        certfile=tmp_path / "cert.pem", keyfile=tmp_path / "key.pem",
+        upstreams={"mdr": "https://mdr.test/mcp", "ecore": "https://ecore.test/mcp",
+                   "plantuml": "https://plantuml.test/mcp"},
+    )
+
+    async def exercise():
+        async with Client(proxy_server.build_mcp(config)) as client:
+            result = await client.call_tool("health_check", {})
+            assert result.structured_content["utilities"]["plantuml"] == {
+                "status": "degraded", "reason": "renderer_probe"}
+
+    asyncio.run(asyncio.wait_for(exercise(), 10))
+
+
 async def serve_fixture(mcp: FastMCP) -> tuple[uvicorn.Server, asyncio.Task, str]:
     """Serve a fixture with the same HTTP transport as a real upstream."""
     listener = socket.socket()

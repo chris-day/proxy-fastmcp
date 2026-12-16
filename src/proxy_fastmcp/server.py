@@ -226,6 +226,9 @@ def build_mcp(config: Config) -> FastMCP:
                                       "reason": "Use regression calls to verify individual public routes"},
                 "federated_search": {"status": "healthy" if available == 2 else
                                      "degraded" if available else "unavailable"}}
+        if utility is not None:
+            result["utilities"] = {"plantuml": utility}
+        return result
 
     @mcp.tool(annotations=read_only)
     async def get_provenance(id: str) -> dict:
