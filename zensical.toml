@@ -21,6 +21,7 @@ nav = [
     { "Corrected contract v1.1" = "federated-mcp/contracts/v1.1.0.md" },
     { "Proxy contract v1.2" = "federated-mcp/contracts/v1.2.0.md" },
     { "Process contract v1.3" = "federated-mcp/contracts/v1.3.0.md" },
+    { "PlantUML utility" = "federated-mcp/plantuml-utility.md" },
     { "Identity and provenance" = "federated-mcp/contracts/identity-v1.0.0.md" },
     { "Test report" = "federated-mcp/testing/v1.0.0.md" },
     { "Corrective tests v1.1" = "federated-mcp/testing/v1.1.0.md" },

@@ -27,6 +27,8 @@ PROCESS_NATIVE = {"list_business_processes", "search_business_processes", "get_b
                   "get_business_process_transactions", "get_business_process_inventory_summary"}
 PROCESS_PUBLIC = {"resolve_business_process", "reconcile_business_process",
                   "get_business_process_coverage", "get_business_process_trace"}
+PLANTUML_TOOLS = {"validate", "render"}
+PLANTUML_PROBE = "@startuml\nAlice -> Bob : ready\n@enduml"
 
 
 def uvicorn_log_config(service_name: str) -> dict:
@@ -78,7 +80,10 @@ def build_mcp(config: Config) -> FastMCP:
     mcp = FastMCP("ISO 20022 Federated MCP")
     federation = Federation(config)
     for name, url in config.upstreams.items():
-        mcp.mount(create_proxy(url, provider_error_strategy="warn"), namespace=name)
+        upstream = create_proxy(url, provider_error_strategy="warn")
+        if name == "plantuml":
+            upstream.enable(names=PLANTUML_TOOLS, components={"tool"}, only=True)
+        mcp.mount(upstream, namespace=name)
     # The gateway has no per-tool administrator authentication. Index mutation
     # belongs on the MDR server's operator interface, not its public proxy.
     mcp.disable(names={"mdr_reindex_mdrs", "mdr_import_validation", "mdr_generate_mappings"}, components={"tool"})
@@ -146,16 +151,19 @@ def build_mcp(config: Config) -> FastMCP:
     @mcp.tool(annotations=read_only)
     async def list_capabilities(source_id: str | None = None) -> dict:
         """List the public MCP capabilities actually advertised by this proxy."""
-        if source_id is not None and source_id not in (*SOURCES, "federated", "proxy"):
-            raise ValueError("source_id must be ecore, mdr, federated, or proxy")
+        allowed = (*SOURCES, "federated", "proxy", "plantuml") if "plantuml" in config.upstreams else (*SOURCES, "federated", "proxy")
+        if source_id is not None and source_id not in allowed:
+            raise ValueError("source_id must be ecore, mdr, federated, proxy, or configured plantuml")
         listed = await mcp.list_tools()
         statuses = await federation.source_statuses()
         available = sum(value["status"] == "available" for value in statuses.values())
         process_ready = PROCESS_NATIVE <= set(statuses["mdr"].get("tool_names", []))
+        utility = await probe_plantuml(config) if "plantuml" in config.upstreams else None
         capabilities = []
         for tool in listed:
             name = tool.name
-            owner = ("mdr" if name.startswith("mdr_") else
+            owner = ("plantuml" if name.startswith("plantuml_") else
+                     "mdr" if name.startswith("mdr_") else
                      "ecore" if name.startswith("ecore_") or name in
                      {"describe_type", "search_elements", "get_neighborhood"} else
                      "federated" if name in {"search", "fetch", "federated_search", "resolve_identifier",
@@ -167,8 +175,9 @@ def build_mcp(config: Config) -> FastMCP:
             if source_id is None or source_id == owner:
                 capabilities.append({"public_tool": name, "source_id": owner,
                                      "description": tool.description or "",
-                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in SOURCES else None,
+                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in (*SOURCES, "plantuml") else None,
                                      "availability": "unavailable" if name in PROCESS_PUBLIC and not process_ready else
+                                     utility["status"] if owner == "plantuml" and utility else
                                      statuses[owner]["status"] if owner in SOURCES else
                                      ("available" if available == 2 else "degraded" if available else "unavailable")
                                      if owner == "federated" else "available",
@@ -202,7 +211,8 @@ def build_mcp(config: Config) -> FastMCP:
                     "get_diagram_provenance", "resolve_business_process",
                     "reconcile_business_process", "get_business_process_coverage",
                     "get_business_process_trace"}
-        return {"status": "healthy" if available == 2 and required <= names and not process_missing else
+        utility = await probe_plantuml(config) if "plantuml" in config.upstreams else None
+        result = {"status": "healthy" if available == 2 and required <= names and not process_missing else
                 "degraded" if available else "unavailable",
                 "proxy_liveness": "healthy", "proxy_readiness": "healthy" if available == 2 and not process_missing else
                 "degraded" if available else "unavailable",
@@ -311,7 +321,13 @@ async def check_upstreams(
         try:
             async with asyncio.timeout(timeout):
                 async with Client(url) as client:
-                    await client.list_tools()
+                    listed = {tool.name for tool in await client.list_tools()}
+                    if name == "plantuml":
+                        if not PLANTUML_TOOLS <= listed:
+                            raise RuntimeError("PlantUML tool discovery incomplete")
+                        result = await client.call_tool("validate", {"source": PLANTUML_PROBE})
+                        if result.is_error or not (result.structured_content or {}).get("valid"):
+                            raise RuntimeError("PlantUML renderer probe failed")
         except Exception as exc:
             if strict:
                 raise RuntimeError(f"{name} upstream is unavailable at {url}: {exc}") from exc
@@ -332,8 +348,26 @@ async def check_upstreams(
     return dict(results)
 
 
+async def probe_plantuml(config: Config, timeout: float = 5.0) -> dict:
+    """Keep utility readiness separate from evidence authority status."""
+    if "plantuml" not in config.upstreams:
+        return {"status": "not_configured"}
+    try:
+        async with asyncio.timeout(timeout):
+            async with Client(config.upstreams["plantuml"]) as client:
+                names = {tool.name for tool in await client.list_tools()}
+                if not PLANTUML_TOOLS <= names:
+                    return {"status": "unavailable", "reason": "tool_discovery"}
+                result = await client.call_tool("validate", {"source": PLANTUML_PROBE})
+                if result.is_error or not (result.structured_content or {}).get("valid"):
+                    return {"status": "degraded", "reason": "renderer_probe"}
+                return {"status": "available"}
+    except Exception:
+        return {"status": "unavailable", "reason": "connection"}
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Serve the MDR and Ecore MCP proxy over HTTPS")
+    parser = argparse.ArgumentParser(description="Serve the MDR and Ecore MCP proxy with optional PlantUML utility over HTTPS")
     parser.add_argument("--config", default="config.toml", help="TOML configuration file")
     parser.add_argument("--check", action="store_true", help="validate config and list upstream tools, then exit")
     args = parser.parse_args()
@@ -342,12 +376,12 @@ def main() -> int:
         config = load_config(args.config)
         with StartupProgress(config.startup_heartbeat_seconds) as progress:
             progress.report(f"Loaded configuration {args.config}")
-            progress.report("Checking MDR and Ecore HTTPS upstreams")
+            progress.report("Checking configured HTTPS upstreams")
             asyncio.run(check_upstreams(config, progress=progress.report, strict=args.check))
             if args.check:
-                progress.report("Both upstreams are ready")
+                progress.report("All configured upstreams are ready")
                 return 0
-            progress.report("Mounting MDR and Ecore MCP proxies")
+            progress.report("Mounting configured MCP upstreams")
             mcp = build_mcp(config)
             app = mcp.http_app(path=config.mcp_path)
             progress.report(f"Starting HTTPS listener on {config.host}:{config.port}{config.mcp_path}")

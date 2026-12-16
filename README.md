@@ -43,3 +43,5 @@ names, and citation behavior. The [federation guide](docs/federated-mcp/README.m
 records the verified contracts, limitations, and connector refresh procedure.
 The static documentation site is
 `https://proxy-fastmcp.perdl.com`.
+
+Optional PlantUML rendering is configured as a separate utility upstream; see [PlantUML utility](docs/federated-mcp/plantuml-utility.md).

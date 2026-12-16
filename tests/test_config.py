@@ -82,3 +82,22 @@ def test_rejects_missing_tls_file(tmp_path: Path) -> None:
 def test_rejects_invalid_bind_address(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="server.host"):
         load_config(write_config(tmp_path, host="all"))
+
+
+def test_optional_plantuml_config(tmp_path: Path) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text() + 'plantuml = "https://example.test:8445/mcp"\n')
+    assert load_config(path).upstreams["plantuml"] == "https://example.test:8445/mcp"
+
+
+@pytest.mark.parametrize("line", [
+    'plantuml = ""',
+    'plantuml = "http://example.test/mcp"',
+    'plantuml = "https://example.test/mcp?bad=1"',
+    'unknown = "https://example.test/mcp"',
+])
+def test_rejects_invalid_optional_upstream(tmp_path: Path, line: str) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text() + line + "\n")
+    with pytest.raises(ValueError):
+        load_config(path)

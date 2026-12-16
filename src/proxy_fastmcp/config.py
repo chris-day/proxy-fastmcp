@@ -130,9 +130,9 @@ def load_config(path: str | Path) -> Config:
           or not math.isfinite(heartbeat) or heartbeat <= 0):
         raise ValueError('server.startup_heartbeat_seconds must be a positive number or "never"')
 
-    if set(upstreams) != {"mdr", "ecore"}:
-        raise ValueError("upstreams must contain exactly mdr and ecore")
-    urls = {name: _upstream_url(upstreams[name], name) for name in ("mdr", "ecore")}
+    if not {"mdr", "ecore"} <= set(upstreams) or set(upstreams) - {"mdr", "ecore", "plantuml"}:
+        raise ValueError("upstreams must contain mdr and ecore, plus optional plantuml")
+    urls = {name: _upstream_url(value, name) for name, value in upstreams.items()}
     return Config(
         host=host,
         port=port,

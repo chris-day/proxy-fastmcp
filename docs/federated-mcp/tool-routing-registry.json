@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "baseline_protocol": "2026-07-28",
   "inventory_fixture": "tests/fixtures/inventory/proxy_v1_3.json",
   "tools": [
@@ -417,6 +417,22 @@
         "mdr.get_business_process_inventory_summary"
       ],
       "availability": "dynamic"
+    },
+    {
+      "public_tool": "plantuml_validate",
+      "source_id": "plantuml",
+      "upstream_tools": [
+        "plantuml.validate"
+      ],
+      "availability": "optional_utility"
+    },
+    {
+      "public_tool": "plantuml_render",
+      "source_id": "plantuml",
+      "upstream_tools": [
+        "plantuml.render"
+      ],
+      "availability": "optional_utility"
     }
   ],
   "disabled": [

@@ -13,6 +13,8 @@ keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
 [upstreams]
 mdr = "https://starlord.perdl.com:8446/mcp"
 ecore = "https://starlord.perdl.com:8443/mcp"
+# Enable only after direct PlantUML HTTPS checks succeed.
+# plantuml = "https://starlord.perdl.com:8445/mcp"
 
 # Optional reviewed mappings. Leave unset until release-specific resources and
 # cross-source assertions have been verified and approved.
