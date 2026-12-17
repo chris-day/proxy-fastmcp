@@ -193,10 +193,12 @@ def test_capability_catalogue_matches_advertised_tools(monkeypatch: pytest.Monke
         async with Client(proxy) as client:
             advertised = {tool.name for tool in await client.list_tools()}
             catalogue = (await client.call_tool("list_capabilities", {})).structured_content
-            return advertised, {row["public_tool"] for row in catalogue["capabilities"]}
+            return advertised, {row["public_tool"]: row for row in catalogue["capabilities"]}
 
     advertised, listed = asyncio.run(exercise())
-    assert advertised == listed
+    assert advertised <= listed.keys()
+    assert all(row["availability"] == "unavailable" for name, row in listed.items()
+               if name not in advertised and row["owner"] in {"mdr", "ecore"})
 
 
 def test_invalid_mdr_fetch_returns_actionable_tool_error_without_traceback(

@@ -146,7 +146,10 @@ def test_prx12_002_catalogue_matches_discovery(tmp_path, monkeypatch):
     async def catalogue():
         async with Client(build_mcp(config(tmp_path))) as client:
             return (await client.call_tool("list_capabilities", {})).structured_content
-    assert {row["public_tool"] for row in run(catalogue())["capabilities"]} == set(tools)
+    rows = {row["public_tool"]: row for row in run(catalogue())["capabilities"]}
+    assert set(tools) <= rows.keys()
+    assert all(row["availability"] == "unavailable" for name, row in rows.items()
+               if name not in tools and row["owner"] in {"mdr", "ecore"})
 
 
 def test_prx12_003_admin_reindex_not_advertised(tmp_path, monkeypatch):

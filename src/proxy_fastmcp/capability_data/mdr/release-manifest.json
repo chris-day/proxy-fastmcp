@@ -1,0 +1,10 @@
+{
+  "contract_version": "2.0.0",
+  "owner": "mdr",
+  "package_version": "1.1.0",
+  "git_revision": "9135e0dba16c2efe4352de62f76ae7d063a02b73",
+  "worktree_dirty": true,
+  "capability_count": 21,
+  "capabilities_sha256": "722c00bd74f5c61e4cbdce8f8c9d862f6d5e073331ae70ff7fa4258138d1b407",
+  "schema_sha256": "e7b63fc1a02f59636d0fe634afa5603872e33842bd00e885afd987f10c8bfa9f"
+}

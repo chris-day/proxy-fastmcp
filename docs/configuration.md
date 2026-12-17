@@ -39,3 +39,38 @@ heartbeat reminders. Startup phase changes are still reported.
 
 The bind address `0.0.0.0` accepts connections on every IPv4 interface. The
 public client URL uses the hostname covered by the configured TLS certificate.
+## Capability manifests (v2.0.0)
+
+The proxy ships a reviewed local copy of the MDR, Ecore, and optional PlantUML
+capability bundles. Their release manifests are pinned by SHA-256. Startup
+rejects a missing, changed, or inconsistent bundle. `list_capabilities` includes
+the immutable capability UUID, owner, authority, native and canonical names,
+contract version, availability, observation time, and RFC 8785 schema hashes.
+Missing approved upstream tools remain in that catalogue as unavailable.
+
+The historical 49 names remain the default. To advertise canonical aliases as
+well, set:
+
+```toml
+[capabilities]
+namespaces = "dual"
+```
+
+This publishes 66 names with all three providers configured. Test the client
+tool limit and refresh behavior before enabling it in a deployed configuration.
+To pin a separately reviewed provider bundle, use its release manifest and
+exact file digest:
+
+```toml
+[capabilities.manifests.mdr]
+file = "releases/mdr/release-manifest.json"
+sha256 = "<SHA-256 of release-manifest.json>"
+```
+
+The manifest and its adjacent `capabilities.json` must agree on owner, metadata
+version, count, and digest. The proxy also checks UUIDs against its frozen ID
+map. These bundled provider manifests are integration candidates; MDR and Ecore
+exported them from dirty worktrees, and the running upstream Git revisions are
+not exposed over MCP. Obtain clean release attestations before production
+approval. The gateway keeps federation in process and still uses only MDR,
+Ecore, and optional PlantUML upstream endpoints.

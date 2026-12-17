@@ -1,0 +1,345 @@
+[
+  {
+    "legacy": "describe_type",
+    "owner": "ecore",
+    "native": "describe_type",
+    "canonical": "ecore_describe_type",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "ecore_describe_type",
+    "owner": "ecore",
+    "native": "describe_type",
+    "canonical": "ecore_describe_type",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "ecore_fetch",
+    "owner": "ecore",
+    "native": "fetch",
+    "canonical": "ecore_fetch",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "ecore_get_neighborhood",
+    "owner": "ecore",
+    "native": "get_neighborhood",
+    "canonical": "ecore_get_neighborhood",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "ecore_search",
+    "owner": "ecore",
+    "native": "search",
+    "canonical": "ecore_search",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "ecore_search_elements",
+    "owner": "ecore",
+    "native": "search_elements",
+    "canonical": "ecore_search_elements",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "federated_search",
+    "owner": "proxy",
+    "native": "search",
+    "canonical": "federated_search",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "fetch",
+    "owner": "proxy",
+    "native": "fetch",
+    "canonical": "federated_fetch",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_business_process_coverage",
+    "owner": "proxy",
+    "native": "get_business_process_coverage",
+    "canonical": "federated_get_business_process_coverage",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_business_process_trace",
+    "owner": "proxy",
+    "native": "get_business_process_trace",
+    "canonical": "federated_get_business_process_trace",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_coverage",
+    "owner": "proxy",
+    "native": "get_coverage",
+    "canonical": "federated_get_coverage",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_diagram_provenance",
+    "owner": "proxy",
+    "native": "get_diagram_provenance",
+    "canonical": "federated_get_diagram_provenance",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_neighborhood",
+    "owner": "ecore",
+    "native": "get_neighborhood",
+    "canonical": "ecore_get_neighborhood",
+    "namespace": "ecore"
+  },
+  {
+    "legacy": "get_provenance",
+    "owner": "proxy",
+    "native": "get_provenance",
+    "canonical": "federated_get_provenance",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_related_evidence",
+    "owner": "proxy",
+    "native": "get_related_evidence",
+    "canonical": "federated_get_related_evidence",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "get_trace_path",
+    "owner": "proxy",
+    "native": "get_trace_path",
+    "canonical": "federated_get_trace_path",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "health_check",
+    "owner": "proxy",
+    "native": "health_check",
+    "canonical": "proxy_health_check",
+    "namespace": "proxy"
+  },
+  {
+    "legacy": "list_capabilities",
+    "owner": "proxy",
+    "native": "list_capabilities",
+    "canonical": "proxy_list_capabilities",
+    "namespace": "proxy"
+  },
+  {
+    "legacy": "list_sources",
+    "owner": "proxy",
+    "native": "list_sources",
+    "canonical": "federated_list_sources",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "mdr_compare_diagram_narrative",
+    "owner": "mdr",
+    "native": "compare_diagram_narrative",
+    "canonical": "mdr_compare_diagram_narrative",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_business_process",
+    "owner": "mdr",
+    "native": "get_business_process",
+    "canonical": "mdr_get_business_process",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_business_process_activities",
+    "owner": "mdr",
+    "native": "get_business_process_activities",
+    "canonical": "mdr_get_business_process_activities",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_business_process_hierarchy",
+    "owner": "mdr",
+    "native": "get_business_process_hierarchy",
+    "canonical": "mdr_get_business_process_hierarchy",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_business_process_inventory_summary",
+    "owner": "mdr",
+    "native": "get_business_process_inventory_summary",
+    "canonical": "mdr_get_business_process_inventory_summary",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_business_process_transactions",
+    "owner": "mdr",
+    "native": "get_business_process_transactions",
+    "canonical": "mdr_get_business_process_transactions",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_diagram",
+    "owner": "mdr",
+    "native": "get_diagram",
+    "canonical": "mdr_get_diagram",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_diagram_provenance",
+    "owner": "mdr",
+    "native": "get_diagram_provenance",
+    "canonical": "mdr_get_diagram_provenance",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_inventory_summary",
+    "owner": "mdr",
+    "native": "get_inventory_summary",
+    "canonical": "mdr_get_inventory_summary",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_get_original_diagram",
+    "owner": "mdr",
+    "native": "get_original_diagram",
+    "canonical": "mdr_get_original_diagram",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_list_business_processes",
+    "owner": "mdr",
+    "native": "list_business_processes",
+    "canonical": "mdr_list_business_processes",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_list_diagrams",
+    "owner": "mdr",
+    "native": "list_diagrams",
+    "canonical": "mdr_list_diagrams",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_list_mdrs",
+    "owner": "mdr",
+    "native": "list_mdrs",
+    "canonical": "mdr_list_mdrs",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_parse_diagram",
+    "owner": "mdr",
+    "native": "parse_diagram",
+    "canonical": "mdr_parse_diagram",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_read_mdr",
+    "owner": "mdr",
+    "native": "read_mdr",
+    "canonical": "mdr_read_mdr",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_read_section",
+    "owner": "mdr",
+    "native": "read_section",
+    "canonical": "mdr_read_section",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_resolve_section",
+    "owner": "mdr",
+    "native": "resolve_section",
+    "canonical": "mdr_resolve_section",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_search_business_processes",
+    "owner": "mdr",
+    "native": "search_business_processes",
+    "canonical": "mdr_search_business_processes",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_search_diagrams",
+    "owner": "mdr",
+    "native": "search_diagrams",
+    "canonical": "mdr_search_diagrams",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_search_mdr",
+    "owner": "mdr",
+    "native": "search_mdr",
+    "canonical": "mdr_search_mdr",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "mdr_validate_diagram",
+    "owner": "mdr",
+    "native": "validate_diagram",
+    "canonical": "mdr_validate_diagram",
+    "namespace": "mdr"
+  },
+  {
+    "legacy": "plantuml_render",
+    "owner": "plantuml",
+    "native": "render",
+    "canonical": "plantuml_render",
+    "namespace": "plantuml"
+  },
+  {
+    "legacy": "plantuml_validate",
+    "owner": "plantuml",
+    "native": "validate",
+    "canonical": "plantuml_validate",
+    "namespace": "plantuml"
+  },
+  {
+    "legacy": "reconcile_business_process",
+    "owner": "proxy",
+    "native": "reconcile_business_process",
+    "canonical": "federated_reconcile_business_process",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "reconcile_diagram",
+    "owner": "proxy",
+    "native": "reconcile_diagram",
+    "canonical": "federated_reconcile_diagram",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "resolve_business_process",
+    "owner": "proxy",
+    "native": "resolve_business_process",
+    "canonical": "federated_resolve_business_process",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "resolve_diagram_elements",
+    "owner": "proxy",
+    "native": "resolve_diagram_elements",
+    "canonical": "federated_resolve_diagram_elements",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "resolve_identifier",
+    "owner": "proxy",
+    "native": "resolve_identifier",
+    "canonical": "federated_resolve_identifier",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "search",
+    "owner": "proxy",
+    "native": "connector_search",
+    "canonical": "federated_connector_search",
+    "namespace": "federated"
+  },
+  {
+    "legacy": "search_elements",
+    "owner": "ecore",
+    "native": "search_elements",
+    "canonical": "ecore_search_elements",
+    "namespace": "ecore"
+  }
+]

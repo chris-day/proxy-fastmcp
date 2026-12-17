@@ -16,6 +16,14 @@ ecore = "https://starlord.perdl.com:8443/mcp"
 # Enable only after direct PlantUML HTTPS checks succeed.
 # plantuml = "https://starlord.perdl.com:8445/mcp"
 
+# Bundled, digest-pinned capability manifests are used by default. Override a
+# provider only with a reviewed release manifest and its exact SHA-256 digest.
+# [capabilities]
+# namespaces = "legacy"  # "dual" also advertises canonical local aliases.
+# [capabilities.manifests.mdr]
+# file = "releases/mdr/release-manifest.json"
+# sha256 = "<64 lowercase hex characters>"
+
 # Optional reviewed mappings. Leave unset until release-specific resources and
 # cross-source assertions have been verified and approved.
 # [federation]

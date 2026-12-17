@@ -18,15 +18,11 @@ import uvicorn
 from pydantic import Field
 
 from .config import Config, load_config
+from .capabilities import CapabilityRegistry, NativeContractGuard, PROCESS_NATIVE
 from .federation import AUTHORITY, FETCH_SCHEMA, SEARCH_SCHEMA, SOURCES, Federation
 
 
 logger = logging.getLogger(__name__)
-PROCESS_NATIVE = {"list_business_processes", "search_business_processes", "get_business_process",
-                  "get_business_process_hierarchy", "get_business_process_activities",
-                  "get_business_process_transactions", "get_business_process_inventory_summary"}
-PROCESS_PUBLIC = {"resolve_business_process", "reconcile_business_process",
-                  "get_business_process_coverage", "get_business_process_trace"}
 PLANTUML_TOOLS = {"validate", "render"}
 PLANTUML_PROBE = "@startuml\nAlice -> Bob : ready\n@enduml"
 
@@ -78,11 +74,17 @@ class StartupProgress:
 def build_mcp(config: Config) -> FastMCP:
     """Expose legacy Ecore names, federated tools, and source-qualified tools."""
     mcp = FastMCP("ISO 20022 Federated MCP")
+    registry = CapabilityRegistry(config)
     federation = Federation(config)
     for name, url in config.upstreams.items():
         upstream = create_proxy(url, provider_error_strategy="warn")
-        if name == "plantuml":
-            upstream.enable(names=PLANTUML_TOOLS, components={"tool"}, only=True)
+        # Filter every provider before mounting. Unknown or administrative tools
+        # can never become public merely because an upstream adds them.
+        upstream.enable(names=registry.allowed_native(name), components={"tool"}, only=True)
+        if config.enforce_native_contracts:
+            upstream.add_transform(NativeContractGuard(registry.native_contracts[name]))
+        if name == "ecore":
+            upstream.enable(components={"resource", "template"})
         mcp.mount(upstream, namespace=name)
     # The gateway has no per-tool administrator authentication. Index mutation
     # belongs on the MDR server's operator interface, not its public proxy.
@@ -156,35 +158,8 @@ def build_mcp(config: Config) -> FastMCP:
             raise ValueError("source_id must be ecore, mdr, federated, proxy, or configured plantuml")
         listed = await mcp.list_tools()
         statuses = await federation.source_statuses()
-        available = sum(value["status"] == "available" for value in statuses.values())
-        process_ready = PROCESS_NATIVE <= set(statuses["mdr"].get("tool_names", []))
         utility = await probe_plantuml(config) if "plantuml" in config.upstreams else None
-        capabilities = []
-        for tool in listed:
-            name = tool.name
-            owner = ("plantuml" if name.startswith("plantuml_") else
-                     "mdr" if name.startswith("mdr_") else
-                     "ecore" if name.startswith("ecore_") or name in
-                     {"describe_type", "search_elements", "get_neighborhood"} else
-                     "federated" if name in {"search", "fetch", "federated_search", "resolve_identifier",
-                                             "get_provenance", "get_trace_path", "get_coverage",
-                                             "get_related_evidence", "resolve_diagram_elements",
-                                             "reconcile_diagram", "get_diagram_provenance",
-                                             "resolve_business_process", "reconcile_business_process",
-                                             "get_business_process_coverage", "get_business_process_trace"} else "proxy")
-            if source_id is None or source_id == owner:
-                capabilities.append({"public_tool": name, "source_id": owner,
-                                     "description": tool.description or "",
-                                     "upstream_tool": name.removeprefix(f"{owner}_") if owner in (*SOURCES, "plantuml") else None,
-                                     "availability": "unavailable" if name in PROCESS_PUBLIC and not process_ready else
-                                     utility["status"] if owner == "plantuml" and utility else
-                                     statuses[owner]["status"] if owner in SOURCES else
-                                     ("available" if available == 2 else "degraded" if available else "unavailable")
-                                     if owner == "federated" else "available",
-                                     "compatibility_aliases": [name.removeprefix("ecore_")]
-                                     if name in {"ecore_describe_type", "ecore_search_elements",
-                                                 "ecore_get_neighborhood"} else []})
-        return {"capabilities": capabilities}
+        return {"capabilities": registry.catalogue(listed, statuses, utility, source_id)}
 
     @mcp.tool(annotations=read_only)
     async def health_check() -> dict:
@@ -311,6 +286,12 @@ def build_mcp(config: Config) -> FastMCP:
                                          max_paths: Annotated[int, Field(ge=1, le=20)] = 20) -> dict:
         """Return bounded source-local process paths or current reviewed cross-source mapping steps."""
         return await federation.process.trace(start_identifier, end_identifier, direction, max_depth, max_paths)
+    for canonical, legacy in registry.local_aliases().items():
+        handler = locals().get(legacy)
+        if handler is None:
+            raise ValueError(f"Missing local capability handler: {legacy}")
+        schema = SEARCH_SCHEMA if legacy == "search" else FETCH_SCHEMA if legacy == "fetch" else None
+        mcp.tool(name=canonical, annotations=read_only, **({"output_schema": schema} if schema else {}))(handler)
     return mcp
 
 
@@ -377,6 +358,7 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO)
     try:
         config = load_config(args.config)
+        CapabilityRegistry(config)
         with StartupProgress(config.startup_heartbeat_seconds) as progress:
             progress.report(f"Loaded configuration {args.config}")
             progress.report("Checking configured HTTPS upstreams")

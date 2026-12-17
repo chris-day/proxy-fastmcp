@@ -21,6 +21,10 @@ class Config:
     ecore_resource_map_file: Path | None = None
     service_name: str = "proxy-fastmcp"
     startup_heartbeat_seconds: float | None = 15.0
+    capability_manifest_files: dict[str, Path] | None = None
+    capability_manifest_digests: dict[str, str] | None = None
+    capability_namespaces: str = "legacy"
+    enforce_native_contracts: bool = False
 
 
 def _table(parent: dict, key: str) -> dict:
@@ -81,6 +85,28 @@ def load_config(path: str | Path) -> Config:
     federation = data.get("federation", {})
     if not isinstance(federation, dict):
         raise ValueError("federation must be a TOML table")
+    capabilities = data.get("capabilities", {})
+    if not isinstance(capabilities, dict):
+        raise ValueError("capabilities must be a TOML table")
+    namespace_mode = capabilities.get("namespaces", "legacy")
+    if namespace_mode not in ("legacy", "dual"):
+        raise ValueError('capabilities.namespaces must be "legacy" or "dual"')
+    manifests = capabilities.get("manifests", {})
+    if not isinstance(manifests, dict) or set(manifests) - {"mdr", "ecore", "plantuml"}:
+        raise ValueError("capabilities.manifests has an unknown provider")
+    manifest_files: dict[str, Path] = {}
+    manifest_digests: dict[str, str] = {}
+    for name, entry in manifests.items():
+        if not isinstance(entry, dict) or set(entry) != {"file", "sha256"}:
+            raise ValueError(f"capabilities.manifests.{name} needs file and sha256")
+        file, digest = entry["file"], entry["sha256"]
+        if not isinstance(file, str) or not file.strip() or not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError(f"capabilities.manifests.{name} is invalid")
+        candidate = Path(file).expanduser()
+        if not candidate.is_absolute():
+            candidate = source.parent / candidate
+        manifest_files[name] = candidate.resolve()
+        manifest_digests[name] = digest
 
     def optional_file(key: str) -> Path | None:
         value = federation.get(key)
@@ -144,4 +170,8 @@ def load_config(path: str | Path) -> Config:
         ecore_resource_map_file=optional_file("ecore_resource_map_file"),
         service_name=service_name,
         startup_heartbeat_seconds=heartbeat,
+        capability_manifest_files=manifest_files,
+        capability_manifest_digests=manifest_digests,
+        capability_namespaces=namespace_mode,
+        enforce_native_contracts=True,
     )

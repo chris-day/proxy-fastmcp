@@ -35,6 +35,30 @@ def test_load_config_resolves_tls_files_and_bind_address(tmp_path: Path) -> None
     assert config.port == 8448
     assert config.certfile == tmp_path / "cert.pem"
     assert config.upstreams["mdr"] == "https://example.test:8446/mcp"
+    assert config.capability_namespaces == "legacy"
+    assert config.capability_manifest_files == {}
+    assert config.enforce_native_contracts is True
+
+
+def test_capability_manifest_pin_and_dual_mode(tmp_path: Path) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text() +
+                    '\n[capabilities]\nnamespaces = "dual"\n'
+                    '[capabilities.manifests.mdr]\nfile = "mdr/release-manifest.json"\n'
+                    f'sha256 = "{"a" * 64}"\n')
+    settings = load_config(path)
+    assert settings.capability_namespaces == "dual"
+    assert settings.capability_manifest_files["mdr"] == tmp_path / "mdr/release-manifest.json"
+    assert settings.capability_manifest_digests["mdr"] == "a" * 64
+
+
+@pytest.mark.parametrize("setting", ['namespaces = "future"',
+                                      '[capabilities.manifests.unknown]\nfile = "x"\nsha256 = "' + 'a' * 64 + '"'])
+def test_rejects_invalid_capability_config(tmp_path: Path, setting: str) -> None:
+    path = write_config(tmp_path)
+    path.write_text(path.read_text() + '\n[capabilities]\n' + setting + '\n')
+    with pytest.raises(ValueError, match="capabilities"):
+        load_config(path)
 
 
 def test_configured_service_name(tmp_path: Path) -> None:

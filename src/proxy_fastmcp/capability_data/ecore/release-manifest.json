@@ -1,0 +1,10 @@
+{
+  "contract_version": "2.0.0",
+  "owner": "ecore",
+  "package_version": "0.1.0",
+  "git_revision": "d48a4b0379c96206514613043b2c946ad6948c48",
+  "worktree_dirty": true,
+  "capability_count": 5,
+  "capabilities_sha256": "9e1423f21d1f5bc8b4166a1d990cf24d05beda35b101032a4c72c30b541c1b8d",
+  "schema_sha256": "e7b63fc1a02f59636d0fe634afa5603872e33842bd00e885afd987f10c8bfa9f"
+}

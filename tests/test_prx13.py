@@ -178,7 +178,10 @@ def test_prx13_003_catalogue_matches_discovery(tmp_path, monkeypatch):
     async def check():
         async with Client(proxy_server.build_mcp(cfg(tmp_path))) as client:
             return (await client.call_tool("list_capabilities", {})).structured_content
-    assert {x["public_tool"] for x in run(check())["capabilities"]} == tools.keys()
+    rows = {x["public_tool"]: x for x in run(check())["capabilities"]}
+    assert tools.keys() <= rows.keys()
+    assert all(row["availability"] == "unavailable" for name, row in rows.items()
+               if name not in tools and row["owner"] in {"mdr", "ecore"})
 
 
 def test_prx13_004_released_input_bounds():
