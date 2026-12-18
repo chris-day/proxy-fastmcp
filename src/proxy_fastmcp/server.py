@@ -17,6 +17,7 @@ from fastmcp.server import create_proxy
 import uvicorn
 from pydantic import Field
 
+from . import service
 from .config import Config, load_config
 from .capabilities import CapabilityRegistry, NativeContractGuard, PROCESS_NATIVE
 from .federation import AUTHORITY, FETCH_SCHEMA, SEARCH_SCHEMA, SOURCES, Federation
@@ -57,6 +58,7 @@ class StartupProgress:
     def report(self, message: str) -> None:
         with self.lock:
             self.phase = message
+            service.notify(message)
             print(f"[startup +{time.monotonic() - self.started:.0f}s] {message}", file=sys.stderr, flush=True)
 
     def _heartbeat(self) -> None:
@@ -295,6 +297,13 @@ def build_mcp(config: Config) -> FastMCP:
     return mcp
 
 
+def describe_upstreams(results: dict[str, str]) -> str:
+    missing = sorted(name for name, value in results.items() if value != "available")
+    count = len(results)
+    status = f"Serving MCP, {count - len(missing)}/{count} upstreams available"
+    return status + (", unavailable: " + ", ".join(missing) if missing else "")
+
+
 async def check_upstreams(
     config: Config, timeout: float = 15.0, progress: Callable[[str], None] | None = None,
     strict: bool = True,
@@ -362,7 +371,7 @@ def main() -> int:
         with StartupProgress(config.startup_heartbeat_seconds) as progress:
             progress.report(f"Loaded configuration {args.config}")
             progress.report("Checking configured HTTPS upstreams")
-            asyncio.run(check_upstreams(config, progress=progress.report, strict=args.check))
+            initial = asyncio.run(check_upstreams(config, progress=progress.report, strict=args.check))
             if args.check:
                 progress.report("All configured upstreams are ready")
                 return 0
@@ -370,8 +379,12 @@ def main() -> int:
             mcp = build_mcp(config)
             app = mcp.http_app(path=config.mcp_path)
             progress.report(f"Starting HTTPS listener on {config.host}:{config.port}{config.mcp_path}")
-        uvicorn.run(
-            app,
+        async def upstream_status():
+            results = await check_upstreams(config, strict=False, progress=lambda _: None)
+            return describe_upstreams(results)
+
+        service.run(
+            app, status=describe_upstreams(initial), probe=upstream_status,
             host=config.host,
             port=config.port,
             ssl_certfile=str(config.certfile),

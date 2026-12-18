@@ -45,3 +45,13 @@ The static documentation site is
 `https://proxy-fastmcp.perdl.com`.
 
 Optional PlantUML rendering is configured as a separate utility upstream; see [PlantUML utility](docs/federated-mcp/plantuml-utility.md).
+
+## Optional systemd integration
+
+Use `Type=notify` and `NotifyAccess=main` with the foreground server command.
+Allow enough `TimeoutStartSec` for a cold start. Startup phases appear in
+`systemctl --user status mcp-proxy.service`. Readiness follows ASGI startup
+and listener binding. Shutdown reports draining before Uvicorn closes
+connections. A bounded check refreshes dependency status every minute. Changes are logged without restarting the process.
+Use `journalctl --user -u mcp-proxy.service -f` for logs.
+Without `NOTIFY_SOCKET` the normal standalone launch path is unchanged.

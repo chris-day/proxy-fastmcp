@@ -285,7 +285,7 @@ def test_control_c_exits_without_traceback(
         raise KeyboardInterrupt
 
     async def ready_check(*args, **kwargs):
-        return None
+        return {"mdr": "available", "ecore": "available"}
 
     if phase == "startup":
         monkeypatch.setattr(proxy_server, "check_upstreams", interrupted_check)
@@ -298,3 +298,10 @@ def test_control_c_exits_without_traceback(
     output = capsys.readouterr().err
     assert "Interrupted; MCP proxy stopped." in output
     assert "Traceback" not in output
+
+
+def test_upstream_status_shows_degradation_and_recovery():
+    results = {"ecore": "available", "mdr": "unavailable"}
+    assert proxy_server.describe_upstreams(results) == "Serving MCP, 1/2 upstreams available, unavailable: mdr"
+    results["mdr"] = "available"
+    assert proxy_server.describe_upstreams(results) == "Serving MCP, 2/2 upstreams available"
