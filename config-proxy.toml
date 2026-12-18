@@ -1,0 +1,16 @@
+[server]
+host = "0.0.0.0"
+port = 8448
+mcp_path = "/mcp"
+# Optional: seconds between startup heartbeats (default 30); use "never" to disable.
+startup_heartbeat_seconds = "never"
+service_name = "proxy-fastmcp"
+
+[server.tls]
+certfile = "/var/abinitio/abinitio-app-hub/config/ssl/nginx-bundle.crt"
+keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
+
+[upstreams]
+mdr = "https://starlord.perdl.com:8446/mcp"
+ecore = "https://starlord.perdl.com:8443/mcp"
+plantuml = "https://starlord.perdl.com:8445/mcp"
